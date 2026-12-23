@@ -63,7 +63,7 @@ export function Why() {
   );
 
   return (
-    <section ref={ref} id="why" className="wm-sec wm-why" aria-labelledby="wm-why-h" data-nav="/about">
+    <section ref={ref} id="why" className="wm-sec wm-why" aria-labelledby="wm-why-h">
       <div className="wm-in wm-why__in">
         <div className="wm-why__stage">
           <h2 id="wm-why-h" className="wm-display wm-why__h">

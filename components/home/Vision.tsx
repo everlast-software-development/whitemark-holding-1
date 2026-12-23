@@ -41,7 +41,7 @@ export function Vision() {
   );
 
   return (
-    <section ref={ref} id="about" className="wm-sec wm-vis" aria-labelledby="wm-vis-h" data-nav="/about">
+    <section ref={ref} id="about" className="wm-sec wm-vis" aria-labelledby="wm-vis-h">
       <div className="wm-in wm-vis__in">
         <div className="wm-door wm-door--l" aria-hidden="true" />
         <div className="wm-door wm-door--r" aria-hidden="true" />

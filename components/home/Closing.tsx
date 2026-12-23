@@ -69,7 +69,7 @@ export function Closing() {
 
   return (
     <div ref={ref} className="wm-end" data-tone="bronze">
-      <section id="contact" className="wm-sec wm-close" aria-labelledby="wm-close-h" data-nav="/contact">
+      <section id="contact" className="wm-sec wm-close" aria-labelledby="wm-close-h">
         <div className="wm-in wm-close__in">
           <h2 id="wm-close-h" className="wm-display wm-close__h">
             Start Your Partnership

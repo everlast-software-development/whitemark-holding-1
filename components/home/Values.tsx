@@ -134,7 +134,7 @@ export function Values() {
   );
 
   return (
-    <section ref={ref} id="values" className="wm-vals" aria-labelledby="wm-vals-h" data-tone="teal" data-nav="/about">
+    <section ref={ref} id="values" className="wm-vals" aria-labelledby="wm-vals-h" data-tone="teal">
       <div className="wm-in wm-vals__in">
         <div className="wm-vals__h wm-display">
           <p className="wm-kicker">Our</p>

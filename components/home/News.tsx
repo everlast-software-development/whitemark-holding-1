@@ -31,7 +31,7 @@ export function News() {
   );
 
   return (
-    <section ref={ref} id="news" className="wm-sec wm-news" aria-labelledby="wm-news-h" data-nav="/news">
+    <section ref={ref} id="news" className="wm-sec wm-news" aria-labelledby="wm-news-h">
       <div className="wm-in wm-news__in">
         <header className="wm-news__head">
           <h2 id="wm-news-h" className="wm-display wm-news__h">

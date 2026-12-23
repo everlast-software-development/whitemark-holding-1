@@ -27,8 +27,7 @@ export function PageStart() {
 
 /**
  * Settles a page once it is shown, and tells the fixed bar what it lies on:
- * `data-tone` on a section sets the bar's colour, `data-nav` moves the marker
- * under the menu to the entry with that address. Render it last on every page: its triggers must
+ * `data-tone` on a section sets the bar's colour. Render it last on every page: its triggers must
  * be created after the hero's pin.
  */
 export function PageSignals() {
@@ -43,24 +42,16 @@ export function PageSignals() {
       Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => el.getClientRects().length > 0);
 
     // Read from the position, not counted from toggles: ScrollTrigger re-measures without calling them.
-    let section = "";
     // Filled one by one, because a trigger that is already active calls back while it is being created.
     const tones: ScrollTrigger[] = [];
-    const navs: ScrollTrigger[] = [];
     const sync = () => {
       const y = window.scrollY;
       const tone = tones.find(({ start, end }) => y >= start && y < end)?.trigger as HTMLElement | undefined;
       if (tone) header.dataset.tone = tone.dataset.tone;
       else delete header.dataset.tone;
-      const part = navs.findLast(({ start }) => y >= start)?.trigger as HTMLElement | undefined;
-      const now = part?.dataset.nav ?? "/";
-      if (now !== section) window.dispatchEvent(new CustomEvent<string>("wm:section", { detail: (section = now) }));
     };
     shown("[data-tone]").forEach((trigger) =>
       tones.push(ScrollTrigger.create({ trigger, start: line("top"), end: line("bottom"), onToggle: sync })),
-    );
-    shown("[data-nav]").forEach((trigger) =>
-      navs.push(ScrollTrigger.create({ trigger, start: "top 50%", end: 1e7, onToggle: sync })),
     );
     sync();
     ScrollTrigger.addEventListener("refresh", sync);

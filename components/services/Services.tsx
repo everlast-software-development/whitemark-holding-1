@@ -110,7 +110,7 @@ export function Services() {
   );
 
   return (
-    <section ref={rootRef} id="services" className="wm-svcs" aria-labelledby="wm-svcs-h" data-tone="bronze" data-nav="/services">
+    <section ref={rootRef} id="services" className="wm-svcs" aria-labelledby="wm-svcs-h" data-tone="bronze">
       {/* The joined image, seated in the slab's socket. Where the hero lowers its
           own photographs into the socket (html.wm-seat), this copy is not drawn. */}
       <div className="wm-joined">

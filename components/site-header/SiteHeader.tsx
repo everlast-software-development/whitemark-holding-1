@@ -108,16 +108,8 @@ export function SiteHeader() {
   /* On the contact page itself the button goes to the form. */
   const contactHref = pathname === "/contact" ? "#wm-ct-name" : "/contact";
 
-  /* On the home page the marker follows the section in view (PageSignals). */
-  const home = pathname === "/";
-  const [section, setSection] = useState(0);
-  const marked = home ? section : activeIndex;
-  const markedRef = useRef(marked);
-  useEffect(() => {
-    const onSection = (e: Event) => setSection(NAV.findIndex((n) => n.href === (e as CustomEvent<string>).detail));
-    window.addEventListener("wm:section", onSection);
-    return () => window.removeEventListener("wm:section", onSection);
-  }, []);
+  /* The marker stands under the page one is on, wherever that page is scrolled to. */
+  const activeRef = useRef(activeIndex);
 
   const panelId = useId();
   const menuId = "wm-menu";
@@ -155,7 +147,7 @@ export function SiteHeader() {
     if (!ind) return;
     const place = () => {
       gsap.killTweensOf(ind);
-      gsap.set(ind, { x: centreOf(markedRef.current) });
+      gsap.set(ind, { x: centreOf(activeRef.current) });
       indicatorTo.current = prefersReducedMotion()
         ? (x: number) => gsap.set(ind, { x })
         : gsap.quickTo(ind, "x", { duration: 0.6, ease: "expo.out" });
@@ -167,12 +159,12 @@ export function SiteHeader() {
   }, { scope: headerRef });
 
   useEffect(() => {
-    markedRef.current = marked;
-    indicatorTo.current?.(centreOf(marked));
-  }, [marked, centreOf]);
+    activeRef.current = activeIndex;
+    indicatorTo.current?.(centreOf(activeIndex));
+  }, [activeIndex, centreOf]);
 
   const glideTo = (i: number) => indicatorTo.current?.(centreOf(i));
-  const glideHome = () => indicatorTo.current?.(centreOf(marked));
+  const glideHome = () => indicatorTo.current?.(centreOf(activeIndex));
 
   /* ---------- Services dropdown ---------- */
   const panelMounted = useRef(false);
@@ -374,7 +366,7 @@ export function SiteHeader() {
                 ),
               )}
             </ul>
-            <span ref={indicatorRef} className="wm-nav__ind" hidden={marked < 0} aria-hidden="true">
+            <span ref={indicatorRef} className="wm-nav__ind" hidden={activeIndex < 0} aria-hidden="true">
               <FacetGlyph f={2} width={6} height={9} />
             </span>
           </nav>
