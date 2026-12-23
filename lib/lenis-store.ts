@@ -8,7 +8,7 @@ export const setLenis = (lenis: Lenis | null) => {
 
 export const getLenis = () => instance;
 
-/** Height of the visible (collapsed) header row, used as a scroll offset. */
+/** Height of the header row, used as a scroll offset. */
 export const headerOffset = () => {
   const row = document.querySelector<HTMLElement>(".wm-navrow");
   return row ? row.offsetHeight : 0;

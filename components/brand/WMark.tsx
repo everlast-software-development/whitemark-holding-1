@@ -1,19 +1,21 @@
-import { FACETS, VIEWBOX, facetById, toSvgPoints, type FacetId } from "./geometry";
+import { FACETS, VIEWBOX, WHITE_M, facetById, toSvgPoints, type FacetId } from "./geometry";
 
 interface WMarkProps extends React.SVGProps<SVGSVGElement> {
   /** Render only these facets. */
   facets?: readonly FacetId[];
-  /** Extra attributes on each facet polygon (e.g. data hooks). */
-  facetProps?: React.SVGProps<SVGPolygonElement>;
+  /** Class for the white M between the facets; without it the M is just the ground showing through. */
+  mClass?: string;
 }
 
 /** The full White Mark "W", drawn from the shared geometry. */
-export function WMark({ facets, facetProps, ...svg }: WMarkProps) {
+export function WMark({ facets, mClass, ...svg }: WMarkProps) {
   const list = facets ? FACETS.filter((f) => facets.includes(f.id)) : FACETS;
   return (
     <svg viewBox={VIEWBOX} fill="currentColor" aria-hidden="true" focusable="false" {...svg}>
+      {/* Drawn first, so the facets cover its edges. */}
+      {mClass && <polygon className={mClass} points={toSvgPoints(WHITE_M)} />}
       {list.map((f) => (
-        <polygon key={f.id} data-f={f.id} points={toSvgPoints(f.points)} {...facetProps} />
+        <polygon key={f.id} data-f={f.id} points={toSvgPoints(f.points)} />
       ))}
     </svg>
   );

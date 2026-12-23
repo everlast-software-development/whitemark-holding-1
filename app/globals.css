@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 @theme inline {
   --color-gypsum: #f4f6f5;
@@ -23,21 +23,21 @@
 
 :root {
   --m: clamp(20px, 3.33vw, 96px);
-  --top: 0px;
   --nav: 64px;
-  --hdr: 64px;
 }
 @media (min-width: 640px) {
-  :root { --top: 36px; --nav: 68px; --hdr: 104px; }
+  :root { --nav: 68px; }
 }
 @media (min-width: 1024px) {
-  :root { --nav: 76px; --hdr: 112px; }
+  :root { --nav: 76px; }
 }
 @media (min-width: 1920px) {
-  :root { --top: 40px; --nav: 88px; --hdr: 128px; }
+  :root { --nav: 88px; }
 }
 
 html {
+  /* In-page links and keyboard focus clear the fixed bar, with or without Lenis. */
+  scroll-padding-top: var(--nav);
   background: var(--color-gypsum);
   color: var(--color-ink);
 }
@@ -58,10 +58,29 @@ body {
   outline-offset: 3px;
 }
 
-/* The intro hides the stage until its timeline has set every start state. */
-html.wm-intro .wm-header,
-html.wm-intro .wm-hero {
-  visibility: hidden;
+/* While scrolling is locked the scrollbar goes but its room stays, so nothing gets measured too wide. */
+html {
+  scrollbar-gutter: stable;
+  overflow-x: clip;
+}
+/* ScrollTrigger pins with a width rounded to whole pixels. Under display scaling or browser zoom the page
+   is often a fraction narrower (1670.67px against 1671px), and that alone brings up a sideways scrollbar. */
+.pin-spacer,
+.pin-spacer > * {
+  max-width: 100% !important;
+}
+html.lenis.lenis-stopped:not(.lenis-autoToggle) {
+  overflow: hidden;
+}
+
+/* Targets of in-page links take focus without a ring around the whole section. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* A page waits with its entrance until the passage opens on it. */
+html.wm-covered .wm-ab-arr * {
+  animation-play-state: paused;
 }
 
 @layer components {
@@ -69,13 +88,64 @@ html.wm-intro .wm-hero {
 
   .wm-label {
     font-family: var(--font-mono);
-    font-size: 10.5px;
+    font-size: clamp(11px, 0.2vw + 8.2px, 13px);
     font-weight: 420;
     font-variation-settings: "wdth" 87.5;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--color-graphite);
     line-height: 1;
+  }
+
+  /* ---------- The passage: loading, and going from page to page ---------- */
+  .wm-pass {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: none;
+    touch-action: none;
+  }
+  /* wm-load: set in the document's head, taken off once the script draws the same picture itself. */
+  html.wm-load .wm-pass,
+  .wm-pass[data-on] {
+    display: block;
+  }
+  html.wm-load .wm-pass {
+    background: #fff;
+  }
+  .wm-pass__stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: var(--color-teal);
+  }
+  .wm-pass [data-sheet] {
+    fill: #fff;
+  }
+  .wm-pass [data-pale] {
+    fill: #dfe7e5;
+  }
+  .wm-pass__first {
+    display: grid;
+    place-items: center;
+    height: 100%;
+  }
+  html:not(.wm-load) .wm-pass__first {
+    display: none;
+  }
+  .wm-pass__first svg {
+    width: clamp(208px, 20vw, 320px);
+    fill: var(--color-teal);
+  }
+  /* The stones hang in their pieces and creep: hangAt() in pieces.ts, which takes over from here. */
+  .wm-pass__first [data-tip] {
+    transform: scale(0);
+    animation: wm-pass-hang 8s 0.12s forwards
+      linear(0, 0.203 3.125%, 0.365 6.25%, 0.494 9.375%, 0.597 12.5%, 0.744 18.75%, 0.838 25%, 0.935 37.5%, 0.974 50%, 0.996 75%, 1);
+  }
+  @keyframes wm-pass-hang {
+    to { transform: scale(1); }
   }
 
   .wm-clip {
@@ -147,9 +217,13 @@ html.wm-intro .wm-hero {
     transform-origin: left;
     transition: transform 0.5s var(--ease-wm-out);
   }
-  .wm-btn:hover::after,
   .wm-btn:focus-visible::after {
     transform: scaleX(1);
+  }
+  @media (hover: hover) {
+    .wm-btn:hover::after {
+      transform: scaleX(1);
+    }
   }
   .wm-btn__label {
     display: inline-flex;
@@ -197,34 +271,6 @@ html.wm-intro .wm-hero {
     position: fixed;
     inset: 0 0 auto 0;
     z-index: 50;
-    transition: transform 0.5s var(--ease-wm-out);
-  }
-  .wm-header.is-stuck {
-    transform: translateY(calc(-1 * var(--top)));
-  }
-
-  .wm-topbar {
-    display: none;
-    height: var(--top);
-    align-items: center;
-    justify-content: space-between;
-    padding-inline: var(--m);
-    border-bottom: 1px solid var(--color-rule);
-    transition: opacity 0.4s ease;
-  }
-  @media (min-width: 640px) {
-    .wm-topbar { display: flex; }
-  }
-  .wm-header.is-stuck .wm-topbar {
-    opacity: 0;
-  }
-  .wm-topbar__item {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    margin: 0;
-    font-size: 13px;
-    font-weight: 400;
   }
 
   .wm-navrow {
@@ -241,6 +287,64 @@ html.wm-intro .wm-hero {
   .wm-header[data-menu-open] .wm-navrow {
     background: var(--color-gypsum);
     border-bottom-color: var(--color-rule);
+  }
+
+  /*
+   * Over a dark slab the bar takes the slab's colour (data-tone, set by
+   * PageSignals), instead of cutting a light band across it. The white M of the
+   * logo is drawn there, because the gaps of the W are only white on white ground.
+   */
+  .wm-header.is-stuck:not([data-menu-open])[data-tone="bronze"] {
+    --bar: var(--color-bronze);
+  }
+  .wm-header.is-stuck:not([data-menu-open])[data-tone="teal"] {
+    --bar: var(--color-teal-deep);
+  }
+  .wm-logo__m {
+    fill: transparent;
+    transition: fill 0.4s ease;
+  }
+  .wm-logo__word,
+  .wm-logo__tag,
+  .wm-navlink,
+  .wm-nav__ind,
+  .wm-toggle {
+    transition: color 0.4s ease;
+  }
+  .wm-header.is-stuck:not([data-menu-open]):is([data-tone="bronze"], [data-tone="teal"]) {
+    & .wm-navrow {
+      background: var(--bar);
+      border-bottom-color: rgb(255 255 255 / 0.16);
+    }
+    & .wm-logo__m {
+      fill: #fff;
+    }
+    & .wm-logo__word,
+    & .wm-navlink,
+    & .wm-toggle {
+      color: #f4f6f5;
+    }
+    & .wm-logo__tag {
+      color: var(--color-rule);
+    }
+    & .wm-nav__ind,
+    & .wm-toggle__glyph {
+      color: #fff;
+    }
+    & .wm-btn--hdr {
+      color: var(--color-ink);
+    }
+    & .wm-btn--hdr::before {
+      background: var(--color-gypsum);
+    }
+    & :is(.wm-navlink, .wm-logo, .wm-toggle, .wm-btn):focus-visible {
+      outline-color: #fff;
+    }
+  }
+  @media (hover: hover) {
+    .wm-header.is-stuck:not([data-menu-open])[data-tone] .wm-btn--hdr:hover {
+      color: #fff;
+    }
   }
 
   .wm-logo {
@@ -275,9 +379,9 @@ html.wm-intro .wm-hero {
   .wm-logo__tag {
     display: block;
     font-family: var(--font-mono);
-    font-size: 8.5px;
+    font-size: 9.5px;
     font-variation-settings: "wdth" 87.5;
-    letter-spacing: 0.3em;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--color-teal-deep);
     line-height: 1;
@@ -379,6 +483,11 @@ html.wm-intro .wm-hero {
   .wm-dd__row:focus-visible {
     background: var(--color-gypsum);
   }
+  /* In line with the names above it, which stand 8px of glyph and a 12px gap further in. */
+  .wm-dd__row--all {
+    padding-left: 32px;
+    color: var(--color-teal-deep);
+  }
   .wm-dd__glyph {
     width: 8px;
     height: 12px;
@@ -403,6 +512,23 @@ html.wm-intro .wm-hero {
   }
   @media (min-width: 768px) {
     .wm-btn--hdr { display: inline-flex; }
+  }
+  /* Phones: the one action joins the bar once the page has moved. */
+  @media (max-width: 767.98px) {
+    .wm-header.is-stuck .wm-btn--hdr {
+      display: inline-flex;
+      height: 40px;
+      padding: 0 12px;
+      font-size: 13.5px;
+    }
+    .wm-header.is-stuck .wm-logo__tag {
+      display: none;
+    }
+  }
+  @media (max-width: 374.98px) {
+    .wm-header.is-stuck .wm-logo__lockup {
+      display: none;
+    }
   }
 
   .wm-toggle {
@@ -458,7 +584,7 @@ html.wm-intro .wm-hero {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: calc(var(--hdr) + 12px) var(--m) 32px;
+    padding: calc(var(--nav) + 12px) var(--m) 32px;
     background: var(--color-gypsum);
     overflow-y: auto;
     visibility: hidden;
@@ -511,6 +637,10 @@ html.wm-intro .wm-hero {
   .wm-mm__sublink svg {
     color: var(--color-teal);
   }
+  .wm-mm__sublink--all {
+    padding-left: 22px;
+    color: var(--color-teal-deep);
+  }
   .wm-mm__foot {
     display: grid;
     gap: 12px;
@@ -535,9 +665,20 @@ html.wm-intro .wm-hero {
 
   .wm-hero {
     position: relative;
+    z-index: 1;
     container-type: inline-size;
-    background: var(--color-gypsum);
+    /* White, with the light coming from the upper left and falling off across the wall. */
+    background: linear-gradient(127deg, #fbfcfb 0%, var(--color-gypsum) 42%, #e9eeec 100%);
     overflow: clip;
+  }
+  /* The plain white of the passage, faded out as the hero comes in. */
+  .wm-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: var(--veil, 0);
+    pointer-events: none;
   }
 
   .wm-hero__inner {
@@ -547,127 +688,146 @@ html.wm-intro .wm-hero {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "eyebrow"
-      "plate"
       "h1"
+      "plate"
       "lead"
-      "cta"
-      "ground"
-      "svc"
-      "hq";
-    padding: calc(var(--hdr) + 20px) var(--m) 48px;
+      "cta";
+    /* On tall screens the W takes up the slack and stands in the middle of it. */
+    grid-template-rows: auto minmax(min-content, 1fr) auto auto;
+    min-height: 100svh;
+    padding: calc(var(--nav) + clamp(20px, 3.6svh, 40px)) var(--m) calc(24px + env(safe-area-inset-bottom, 0px));
   }
 
-  .wm-intro-block,
-  .wm-title-block,
-  .wm-tb-cell {
+  .wm-intro-block {
     display: contents;
   }
 
-  .wm-eyebrow {
-    grid-area: eyebrow;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    color: var(--color-teal-deep);
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 420;
-    font-variation-settings: "wdth" 87.5;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    line-height: 1.2;
+  .wm-h1wrap {
+    grid-area: h1;
   }
-  .wm-eyebrow svg {
-    flex: none;
-    color: var(--color-teal-deep);
-  }
-  .wm-eyebrow__text {
-    display: inline-block;
-  }
-
   .wm-h1 {
     --shrp: 100;
-    grid-area: h1;
-    margin: 28px 0 0;
+    margin: 0;
     color: var(--color-ink);
-    font-size: min(10.2cqw, 3.25rem);
-    font-weight: 360;
+    /* The longer line, "of Your Operations", measures about 8.4em: it fills the column. */
+    font-size: min(calc((100cqw - 2 * var(--m)) / 8.4), 5.25rem);
+    font-weight: 320;
     font-variation-settings: "SHRP" var(--shrp);
-    letter-spacing: -0.042em;
-    line-height: 0.98;
+    letter-spacing: -0.045em;
+    line-height: 0.94;
   }
-  /* SplitText line masks: keep descenders out of the clip. */
+  /* SplitText line masks: keep ascenders and descenders out of the clip.
+     One margin, not two: a pair would collapse, and the text would move when the split is undone. */
   .wm-line-mask {
-    padding-top: 0.04em;
-    margin-top: -0.04em;
-    padding-bottom: 0.14em;
-    margin-bottom: -0.14em;
+    top: -0.06em;
+    padding: 0.06em 0 0.14em;
+    margin-bottom: -0.2em;
   }
 
   .wm-lead {
     grid-area: lead;
-    margin: 20px 0 0;
+    margin: 28px 0 0;
     max-width: 40ch;
     color: var(--color-graphite);
-    font-size: clamp(1rem, 0.42vw + 0.7rem, 1.1875rem);
+    font-size: clamp(1rem, 0.3vw + 0.8rem, 1.125rem);
     font-weight: 330;
-    line-height: 1.55;
+    line-height: 1.6;
     text-wrap: pretty;
   }
+  .wm-lead__em {
+    color: var(--color-ink);
+    font-weight: 420;
+  }
 
-  .wm-datum,
-  .wm-ticks,
-  .wm-tb-divider,
-  .wm-tb-c,
-  .wm-tag {
+  .wm-cta {
+    grid-area: cta;
+    margin-top: 28px;
+    width: 100%;
+  }
+
+  .wm-ground {
     display: none;
   }
 
   .wm-plate {
     grid-area: plate;
     position: relative;
-    /* Mobile: bleed past both edges of the viewport. */
-    width: 112cqw;
+    align-self: center;
+    /* Small screens: the W runs edge to edge, its outer corners on the screen's edges,
+       in the same box as the socket of #services. */
+    width: 100cqw;
     max-width: none;
-    margin: 24px 0 0 calc(-6cqw - var(--m));
+    margin: 28px 0 0 calc(-1 * var(--m));
     aspect-ratio: 240 / 168;
-    justify-self: start;
   }
 
-  .wm-facet,
-  .wm-facet__move {
+  /*
+   * Facet layers — one owner per property:
+   *   .wm-facet__clip   scroll: --mg (0 = the W, 1 = the M closed); the
+   *                     inline clip-path and the photograph's transform read it
+   *   .wm-cast          scroll: opacity (its child __in: the entrance's)
+   *   .wm-plate         scroll: transform (lowered into the socket of #services);
+   *                     the passage: translate and scale, cleared afterwards
+   */
+  .wm-facet {
     position: absolute;
     inset: 0;
     pointer-events: none;
+  }
+  /* Light from the upper left: a wide soft shadow, and a tighter one near the edges. */
+  .wm-cast,
+  .wm-cast__in,
+  .wm-cast svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .wm-cast svg {
+    fill: #22403c;
+  }
+  .wm-cast {
+    will-change: opacity;
+  }
+  .wm-cast__far {
+    opacity: 0.2;
+    filter: blur(3.4cqw);
+    transform: translate(3.2%, 6%);
+  }
+  .wm-cast__near {
+    opacity: 0.16;
+    filter: blur(0.9cqw);
+    transform: translate(0.9%, 1.7%);
   }
   .wm-facet__clip {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    clip-path: var(--clip);
     background: var(--color-bronze);
     pointer-events: auto;
   }
-  /* Each facet frames its own photograph: left/top/width/height come inline
-     from the facet's padded bounding box. */
   .wm-facet__plate {
     position: absolute;
-    transform-origin: 50% 50%;
   }
   .wm-facet__img {
     position: absolute;
     inset: 0;
     transform-origin: 50% 50%;
-    /* One shared grade so five different photographs read as one set. */
+  }
+  /* One shared grade so five different photographs read as one set. */
+  .wm-facet__grade {
     filter: contrast(1.06) saturate(0.82) brightness(0.96) sepia(0.08);
   }
   .wm-facet__shade,
-  .wm-facet__dim,
-  .wm-facet__teal {
+  .wm-facet__dim {
     position: absolute;
     inset: 0;
+  }
+  .wm-facet__shade {
+    /* The shading belongs to the separate pillars; it goes as they join. */
+    opacity: calc(1 - var(--mg, 0));
   }
   .wm-facet[data-f="1"] .wm-facet__shade,
   .wm-facet[data-f="2"] .wm-facet__shade,
@@ -682,399 +842,1783 @@ html.wm-intro .wm-hero {
     background: var(--color-ink);
     opacity: 0;
   }
-  .wm-facet__teal {
-    display: none;
-    background: var(--color-teal);
-  }
-  html.wm-intro .wm-facet__teal {
-    display: block;
-  }
-  html.wm-intro .wm-facet__clip {
-    visibility: hidden;
-    clip-path: var(--seed);
-  }
-
-  /* Each pillar's teal frame, a small white gap outside its photograph.
-     It sits in .wm-facet__move, so it travels with its photo. */
-  .wm-facet__frame {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-  }
-  .wm-facet__frame path {
-    fill: none;
-    stroke: var(--color-teal);
-    stroke-width: 1.5px;
-    stroke-linejoin: miter;
-    stroke-miterlimit: 8;
-    vector-effect: non-scaling-stroke;
-  }
-  @media (min-width: 1024px) {
-    .wm-facet__frame path { stroke-width: 2px; }
-  }
-  @media (min-width: 1920px) {
-    .wm-facet__frame path { stroke-width: 2.5px; }
-  }
-
-  .wm-tb-a {
-    /* display: contents — the button itself is the grid item */
-  }
-  .wm-tb-a .wm-btn {
-    grid-area: cta;
-    margin-top: 24px;
-    width: 100%;
-  }
-
-  .wm-ground {
-    grid-area: ground;
-    height: 1px;
-    margin-top: 32px;
-    background: var(--color-rule);
-  }
-
-  .wm-svc {
-    grid-area: svc;
-  }
-  .wm-svc > .wm-label {
-    display: none;
-  }
-  .wm-svc ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .wm-svc li + li {
-    border-top: 1px solid var(--color-rule);
-  }
-  .wm-svc a {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 56px;
-    color: var(--color-ink);
-    font-size: 16px;
-    font-weight: 430;
-    text-decoration: none;
-    transition: color 0.3s ease;
-  }
-  .wm-svc__glyph {
-    flex: none;
-    width: 9px;
-    height: 14px;
-    color: var(--color-teal);
-  }
-  .wm-svc__t {
-    position: relative;
-  }
-  .wm-svc__u {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -3px;
-    height: 1px;
-    background: var(--color-teal-deep);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.4s var(--ease-wm-out);
-  }
-  .wm-svc a:hover,
-  .wm-svc a:focus-visible,
-  .wm-svc a.is-lit {
-    color: var(--color-teal-deep);
-  }
-  .wm-svc a:hover .wm-svc__u,
-  .wm-svc a:focus-visible .wm-svc__u,
-  .wm-svc a.is-lit .wm-svc__u {
-    transform: scaleX(1);
-  }
-
-  .wm-hq {
-    grid-area: hq;
-    margin: 16px 0 0;
-    color: var(--color-graphite);
-    font-size: 14px;
-    line-height: 1.5;
-  }
-
-  .wm-cue {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 0;
-    background: none;
-    border: 0;
-    color: var(--color-ink);
-    cursor: pointer;
-  }
-  .wm-cue__mark {
-    height: 16px;
-    width: auto;
-    color: var(--color-teal);
-    overflow: visible;
-  }
-
   /* ---------- Tablet (also short desktop windows) ---------- */
   @media (min-width: 640px) {
-    .wm-hero {
-      min-height: 100svh;
-    }
     .wm-hero__inner {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-      column-gap: var(--g);
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      column-gap: calc(var(--g) * 2);
       grid-template-areas:
-        "eyebrow eyebrow"
-        "plate plate"
         "h1 h1"
-        "lead cta"
-        "ground ground"
-        "svc svc"
-        "hq hq";
-      padding-top: calc(var(--hdr) + 24px);
+        "plate plate"
+        "lead cta";
+      grid-template-rows: auto minmax(min-content, 1fr) auto;
+      padding-top: calc(var(--nav) + 32px);
+      padding-bottom: 56px;
     }
     .wm-plate {
-      width: min(100%, 880px);
-      margin-left: 0;
-      justify-self: end;
-    }
-    .wm-h1 {
-      margin-top: 32px;
-      font-size: clamp(2.75rem, 7cqw, 4.5rem);
-      line-height: 0.96;
+      margin-top: 40px;
     }
     .wm-lead {
-      margin-top: 24px;
+      margin-top: 40px;
     }
-    .wm-tb-a .wm-btn {
+    .wm-cta {
       width: auto;
       align-self: end;
       justify-self: end;
     }
-    .wm-svc ul {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      column-gap: var(--g);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Desktop measures, shared by the hero and #services                 */
+  /*                                                                    */
+  /* The joined image is lowered from one section into the other, so    */
+  /* both have to compute the same box for the W. Each section is its   */
+  /* own size container of the same width, so cqw agrees. Never put     */
+  /* container-type on an ancestor of .wm-hero: it would capture the    */
+  /* fixed pin.                                                         */
+  /* ------------------------------------------------------------------ */
+  @media (min-width: 1024px) {
+    .wm-hero__inner,
+    .wm-joined,
+    .wm-slab,
+    .wm-svcs__inner {
+      --m: clamp(20px, 3.33cqw, 96px);
+      --g: clamp(16px, 1.67cqw, 32px);
+      --gap: clamp(32px, 2.8cqw, 56px);
+      --w-w: 50cqw;
+      --w-h: calc(var(--w-w) / 1.428571);
+      /* The W stands whole against the right margin. */
+      --w-x: calc(100cqw - var(--m) - var(--w-w));
     }
-    .wm-svc li + li {
-      border-top: 0;
+  }
+  @media (min-width: 1024px) and (min-height: 680px) {
+    .wm-hero__inner,
+    .wm-joined,
+    .wm-slab,
+    .wm-svcs__inner {
+      --w-w: min(55cqw, calc((100svh - var(--nav) - 132px) * 1.428571));
     }
   }
 
   /* ------------------------------------------------------------------ */
-  /* Hero — desktop (≥1024 wide and ≥680 tall): the drawing sheet        */
+  /* Hero — desktop (≥1024 wide and ≥680 tall)                           */
+  /*                                                                    */
+  /* The W is set like one large letter. The lead and the one action    */
+  /* hang from the height of its top edge (--cap); the headline stands  */
+  /* on its baseline and runs on under F1, into the W's own white       */
+  /* space. The baseline rule ends on F4's foot, so it never crosses    */
+  /* the white M.                                                       */
   /* ------------------------------------------------------------------ */
   @media (min-width: 1024px) and (min-height: 680px) {
     .wm-hero {
       height: 100svh;
       min-height: 680px;
+      /* The seated image can end a little below the hero in wide, short windows. */
+      overflow-x: clip;
+      overflow-y: visible;
     }
     .wm-hero__inner {
-      --datum: calc(var(--hdr) + 40px);
-      --w-h: min(calc(62cqw / 1.428571), calc(100svh - var(--datum) - 108px));
-      --w-w: calc(var(--w-h) * 1.428571);
-      /* Keeps "Operations" clear of the bottom-left pillar's frame (x ≈ 50/240), with room to spare. */
-      --h1-fit: calc((104cqw - 0.9 * var(--w-w) - var(--m) - 40px) / 8.3);
+      --cap: calc(var(--nav) + max(48px, (100svh - var(--nav) - var(--w-h) - 40px) / 2));
+      --base: calc(var(--cap) + var(--w-h));
       display: block;
       height: 100%;
+      min-height: 0;
       padding: 0;
     }
 
-    .wm-datum {
+    /* Ends at F4's outer foot (x = 56 of 240). */
+    .wm-ground {
       display: block;
       position: absolute;
       z-index: 1;
-      top: var(--datum);
       left: var(--m);
-      right: 0;
       height: 1px;
       background: var(--color-rule);
-    }
-    .wm-ticks {
-      display: grid;
-      position: absolute;
-      z-index: 1;
-      top: calc(var(--datum) + 1px);
-      left: var(--m);
-      right: var(--m);
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--g);
-    }
-    .wm-tick {
-      display: block;
-      width: 1px;
-      height: 5px;
-      background: var(--color-graphite);
-      opacity: 0.5;
-    }
-
-    .wm-plate {
-      position: absolute;
-      z-index: 2;
-      top: var(--datum);
-      right: -4cqw;
-      width: var(--w-w);
-      height: var(--w-h);
-      margin: 0;
-      aspect-ratio: auto;
+      top: calc(var(--base) - 1px);
+      width: calc(var(--w-x) + 0.23333 * var(--w-w) - var(--m));
     }
 
     .wm-intro-block {
       display: block;
       position: absolute;
-      z-index: 5;
-      top: calc(var(--datum) + 40px);
+      z-index: 4;
+      top: var(--cap);
       left: var(--m);
-      width: min(40ch, calc(104cqw - var(--w-w) - var(--m) - 48px));
-      font-size: clamp(1rem, 0.42vw + 0.7rem, 1.1875rem);
+      width: calc(var(--w-x) - var(--m) - var(--gap));
     }
-    .wm-eyebrow {
-      font-size: 11px;
+    .wm-lead {
+      /* Half the leading: the capitals line up with the top edge of the W. */
+      margin: -0.42em 0 0;
+      max-width: 36ch;
+      font-size: clamp(1.0625rem, 0.6cqw + 0.66rem, 1.5rem);
+      line-height: 1.55;
     }
-
-    .wm-h1 {
-      position: absolute;
-      z-index: 5;
-      left: var(--m);
-      bottom: calc(100% - var(--datum) - var(--w-h));
-      margin: 0;
-      font-size: clamp(2.5rem, min(5.4cqw, 10svh, var(--h1-fit)), 8.5rem);
-      line-height: 0.94;
-      text-box: trim-end cap alphabetic;
-    }
-    @supports not (text-box: trim-end cap alphabetic) {
-      .wm-h1 { margin-bottom: -0.12em; }
-    }
-
-    .wm-ground {
-      position: absolute;
-      z-index: 1;
-      top: calc(var(--datum) + var(--w-h) + 28px);
-      left: var(--m);
-      right: var(--m);
-      margin: 0;
-    }
-
-    .wm-title-block {
-      display: grid;
-      position: absolute;
-      z-index: 5;
-      top: calc(var(--datum) + var(--w-h) + 29px);
-      bottom: 0;
-      left: var(--m);
-      right: var(--m);
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--g);
-    }
-    .wm-tb-cell {
-      position: relative;
-      display: flex;
-      align-items: center;
-      min-width: 0;
-    }
-    .wm-tb-a { grid-column: 1 / 4; }
-    .wm-tb-b { grid-column: 4 / 11; padding-left: 4px; }
-    .wm-tb-c { grid-column: 11 / 13; justify-content: flex-end; }
-    .wm-tb-a .wm-btn {
+    .wm-cta {
+      margin-top: 32px;
       width: auto;
-      margin: 0;
-      align-self: center;
-    }
-    .wm-tb-divider {
-      display: block;
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: calc(var(--g) / -2);
-      width: 1px;
-      background: var(--color-rule);
-    }
-    .wm-hq {
-      display: none;
     }
 
-    .wm-svc {
-      display: flex;
-      align-items: center;
-      gap: 28px;
+    /*
+     * The headline's box is clipped 0.3em below the baseline: room for the
+     * descenders at rest, and an edge for the headline to sink behind.
+     */
+    .wm-h1wrap {
+      position: absolute;
+      z-index: 3;
+      left: var(--m);
+      bottom: calc(100% - var(--base) - 0.3em);
+      margin: 0;
+      padding: 0.2em 0.1em calc(0.3em - var(--h1-desc)) 0;
+      overflow: clip;
+      /* Line-box bottom to baseline, for Geologica at this line height. */
+      --h1-desc: 0.12em;
+      /* The longer line runs on under F1 and stops one gap short of F4 (x = 50.5 of 240). */
+      font-size: clamp(2.75rem, min(calc((var(--w-x) + 0.2104 * var(--w-w) - var(--m) - var(--gap)) / 8.2), 11svh), 9rem);
     }
-    .wm-svc > .wm-label {
+    .wm-h1 {
+      font-size: 1em;
+      white-space: nowrap;
+    }
+
+    .wm-plate {
+      position: absolute;
+      z-index: 2;
+      top: var(--cap);
+      left: var(--w-x);
+      width: var(--w-w);
+      margin: 0;
+    }
+  }
+  /* Compact desktops: keep the lead and the action clear of the headline. */
+  @media (min-width: 1024px) and (min-height: 680px) and (max-width: 1279.98px),
+    (min-width: 1024px) and (min-height: 680px) and (max-height: 760px) {
+    .wm-lead {
+      max-width: none;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+    .wm-cta {
+      margin-top: 24px;
+      height: 48px;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Services — a bronze slab with a socket the shape of the closed W   */
+  /* ------------------------------------------------------------------ */
+
+  .wm-svcs {
+    --on: #f4f6f5;
+    --on-2: var(--color-rule);
+    --hair: rgb(203 211 209 / 0.2);
+    position: relative;
+    z-index: 2;
+    container-type: inline-size;
+    color: var(--on);
+  }
+
+  /*
+   * The slab is cut from its top edge down with the keystone outline
+   * (0,0) (240,0) (184,168) (56,168); the page shows through until the joined
+   * image fills it. It overlaps the image by a pixel or two on every side.
+   */
+  .wm-slab {
+    --sx: 0px;
+    --sw: 100cqw;
+    --sh: calc(var(--sw) * 0.7);
+    position: absolute;
+    inset: 0;
+    background: var(--color-bronze);
+    pointer-events: none;
+    clip-path: polygon(
+      0 0,
+      calc(var(--sx) + 1.5px) 0,
+      calc(var(--sx) + var(--sw) * 0.23333 + 2px) calc(var(--sh) - 1.5px),
+      calc(var(--sx) + var(--sw) * 0.76667 - 2px) calc(var(--sh) - 1.5px),
+      calc(var(--sx) + var(--sw) - 1.5px) 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+  .wm-joined {
+    --mg: 1;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100cqw;
+    aspect-ratio: 240 / 168;
+  }
+  .wm-joined__piece {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-bronze);
+  }
+  .wm-joined__photo {
+    position: absolute;
+  }
+  .wm-joined__piece::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-ink);
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+  .wm-svcs[data-lit="1"] .wm-joined__piece:not([data-f="1"])::after,
+  .wm-svcs[data-lit="2"] .wm-joined__piece:not([data-f="2"])::after,
+  .wm-svcs[data-lit="3"] .wm-joined__piece:not([data-f="3"])::after,
+  .wm-svcs[data-lit="4"] .wm-joined__piece:not([data-f="4"])::after,
+  .wm-svcs[data-lit="5"] .wm-joined__piece:not([data-f="5"])::after {
+    opacity: 0.45;
+  }
+
+  .wm-svcs__inner {
+    --m: clamp(20px, 3.33cqw, 96px);
+    --g: clamp(16px, 1.67cqw, 32px);
+    position: relative;
+    /* Its box covers the image; only its content takes the pointer. */
+    pointer-events: none;
+    padding: calc(70cqw + 44px) var(--m) 72px;
+  }
+
+  .wm-svcs__inner > * {
+    pointer-events: auto;
+  }
+
+  /* ---------- Details: one piece of the joined image open, the others as slices ---------- */
+  .wm-peek,
+  .wm-peek__piece,
+  .wm-peek__dim,
+  .wm-peek__scrim,
+  .wm-peek__hit {
+    position: absolute;
+    inset: 0;
+  }
+  .wm-peek {
+    isolation: isolate;
+    pointer-events: none;
+    container-type: inline-size;
+  }
+  /* Closed, the pieces lie unseen over the same joined image and only take the pointer. */
+  .wm-peek__piece {
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: auto;
+  }
+  .wm-peek[data-open] .wm-peek__piece {
+    opacity: 1;
+  }
+  .wm-peek__photo {
+    position: absolute;
+  }
+  .wm-peek__dim {
+    background: var(--color-ink);
+    opacity: 0;
+  }
+  .wm-peek__scrim {
+    background: linear-gradient(
+      to top,
+      rgb(14 23 22 / 0.92) 0,
+      rgb(14 23 22 / 0.68) calc(160px + 10cqw),
+      rgb(14 23 22 / 0.28) calc(160px + 20cqw),
+      rgb(14 23 22 / 0) calc(160px + 32cqw)
+    );
+    opacity: 0;
+  }
+  /* Its left, width and bottom come from copyColumn(): the room inside the open piece. */
+  .wm-peek__copy {
+    position: absolute;
+    opacity: 0;
+  }
+  .wm-peek__title {
+    margin: 0;
+    color: #f4f6f5;
+    font-size: clamp(1.25rem, 3.3cqw, 2.375rem);
+    font-weight: 340;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    /* It stands above the text, where the piece is wider, so it may run past the column. */
+    white-space: nowrap;
+  }
+  .wm-peek__text {
+    margin: 0.6em 0 0;
+    color: #dfe5e3;
+    font-size: clamp(0.875rem, 0.73cqw + 0.62rem, 1.1875rem);
+    font-weight: 400;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .wm-peek__hit {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* In the hero they only exist once the pieces have joined. */
+  .wm-hero:not([data-joined]) .wm-peek__piece {
+    pointer-events: none;
+  }
+  .wm-hero:not([data-joined]) .wm-peek__hit {
+    visibility: hidden;
+  }
+  .wm-hero[data-joined] .wm-h1wrap {
+    pointer-events: none;
+  }
+
+  .wm-kicker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--on-2);
+    font-family: var(--font-mono);
+    font-size: clamp(11px, 0.2vw + 8.2px, 13px);
+    font-weight: 420;
+    font-variation-settings: "wdth" 87.5;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  /* On the label's own line: a touch screen cannot show that the photographs open. */
+  .wm-taphint {
+    display: none;
+    margin-left: auto;
+  }
+  @media (hover: none) {
+    .wm-taphint {
       display: inline;
     }
-    .wm-svc ul {
-      display: flex;
-      gap: 28px;
+  }
+  .wm-kicker svg {
+    flex: none;
+    color: var(--color-teal);
+  }
+
+  .wm-h2 {
+    margin: 22px 0 0;
+    color: var(--on);
+    font-size: clamp(2rem, 8.4cqw, 2.75rem);
+    font-weight: 300;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  .wm-svcs__intro,
+  .wm-cap__text,
+  .wm-row__text {
+    margin: 0;
+    color: var(--on-2);
+    font-size: 1rem;
+    font-weight: 350;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .wm-svcs__intro {
+    margin-top: 20px;
+    max-width: 42ch;
+  }
+
+  .wm-caps {
+    display: grid;
+    gap: 36px;
+    margin-top: 72px;
+  }
+  .wm-cap__title {
+    margin: 14px 0 0;
+    color: var(--on);
+    font-size: 1.375rem;
+    font-weight: 360;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .wm-cap__text {
+    margin-top: 10px;
+    max-width: 44ch;
+  }
+
+  .wm-offer {
+    margin-top: 80px;
+  }
+  .wm-rows {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wm-row {
+    position: relative;
+    display: grid;
+    gap: 18px;
+    padding: 32px 0 36px;
+  }
+  /* The hairline is drawn: --rule 0 to 1. The last row has none below it, so the slab runs on. */
+  .wm-row::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--hair);
+    transform: scaleX(var(--rule, 1));
+    transform-origin: left;
+  }
+  /* The lit row's rule turns teal, drawn from the left. */
+  .wm-row::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--color-teal);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.7s var(--ease-wm-out);
+  }
+  .wm-row__title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.42em;
+    margin: 0;
+    color: var(--on);
+    font-size: clamp(1.625rem, 7cqw, 2.125rem);
+    font-weight: 320;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    transition: opacity 0.45s ease;
+  }
+  /* While one service is lit the other two step back, as their photographs do. */
+  .wm-svcs[data-lit="1"] .wm-row:not([data-f="1"]) .wm-row__title,
+  .wm-svcs[data-lit="2"] .wm-row:not([data-f="2"]) .wm-row__title,
+  .wm-svcs[data-lit="3"] .wm-row:not([data-f="3"]) .wm-row__title {
+    opacity: 0.5;
+  }
+  .wm-row__in {
+    display: inline-block;
+  }
+  .wm-row__glyph {
+    flex: none;
+    width: auto;
+    height: 0.7em; /* the height of the capitals */
+    color: var(--color-teal);
+    overflow: visible;
+  }
+  .wm-row__link {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* The whole row is the link's hit area. */
+  .wm-row__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .wm-row__link:focus-visible {
+    outline: none;
+  }
+  .wm-row:has(.wm-row__link:focus-visible) {
+    outline: 2px solid var(--color-teal);
+    outline-offset: 6px;
+  }
+  .wm-row__text {
+    max-width: 44ch;
+  }
+  .wm-row__offers {
+    padding-top: 8px;
+  }
+  .wm-row__offers ul {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wm-row__offers li {
+    color: var(--on);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.75;
+  }
+  .wm-row__more,
+  .wm-more {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    padding-bottom: 5px;
+    color: var(--on);
+    font-size: 15px;
+    font-weight: 480;
+    font-variation-settings: "SHRP" 100;
+  }
+  .wm-row__more::after,
+  .wm-more::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--color-teal);
+    transform: scaleX(0.35);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease-wm-out);
+  }
+  .wm-row__arrow {
+    transition: translate 0.4s var(--ease-wm-out);
+  }
+  .wm-more {
+    text-decoration: none;
+  }
+  .wm-more:hover::after,
+  .wm-more:focus-visible::after {
+    transform: scaleX(1);
+  }
+  .wm-more:hover .wm-row__arrow,
+  .wm-more:focus-visible .wm-row__arrow {
+    translate: 4px 0;
+  }
+  .wm-svcs[data-lit="1"] .wm-row[data-f="1"],
+  .wm-svcs[data-lit="2"] .wm-row[data-f="2"],
+  .wm-svcs[data-lit="3"] .wm-row[data-f="3"] {
+    &::before,
+    & .wm-row__more::after {
+      transform: scaleX(1);
     }
-    .wm-svc a {
-      min-height: 0;
-      gap: 10px;
-      font-size: 15px;
+    & .wm-row__arrow {
+      translate: 4px 0;
     }
-    .wm-svc__glyph {
-      width: 8px;
-      height: 12px;
+  }
+
+  /* The chamfered button on dark: gypsum, filling with teal on hover. */
+  .wm-btn--light {
+    color: var(--color-ink);
+    transition: scale 0.2s var(--ease-wm-out), color 0.35s ease;
+  }
+  .wm-btn--light::before {
+    background: var(--color-gypsum);
+  }
+  .wm-btn--light::after {
+    background: var(--color-teal-deep);
+  }
+  .wm-btn--light:focus-visible {
+    color: #fff;
+  }
+  @media (hover: hover) {
+    .wm-btn--light:hover {
+      color: #fff;
+    }
+  }
+  .wm-svcs :focus-visible {
+    outline-color: var(--color-teal);
+  }
+
+  /* ---------- Tablet ---------- */
+  @media (min-width: 640px) {
+    .wm-svcs__inner {
+      padding-top: calc(70cqw + 64px);
+      padding-bottom: 104px;
+    }
+    .wm-h2 {
+      max-width: 17ch;
+      font-size: clamp(2.75rem, 6.4cqw, 3.75rem);
+    }
+    .wm-svcs__intro {
+      margin-top: 28px;
+    }
+    .wm-caps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 40px calc(var(--g) * 2);
+      margin-top: 88px;
+    }
+    .wm-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: calc(var(--g) * 2);
+      padding: 40px 0 44px;
+    }
+    .wm-row__title {
+      grid-column: 1 / -1;
+    }
+    .wm-row__offers {
+      padding-top: 5px;
+    }
+  }
+
+  /* ---------- Desktop: the head stands beside the seated image ---------- */
+  @media (min-width: 1024px) {
+    .wm-slab {
+      --sx: var(--w-x);
+      --sw: var(--w-w);
+      --sh: var(--w-h);
+    }
+    .wm-joined {
+      left: var(--w-x);
+      width: var(--w-w);
+    }
+    .wm-svcs__inner {
+      padding: 0 var(--m) clamp(96px, 14svh, 176px);
     }
 
-    .wm-tag {
-      display: block;
-      position: absolute;
-      z-index: 4;
-      translate: -50% 0;
-      padding: 8px 12px;
-      background: var(--color-paper);
-      border: 1px solid var(--color-rule);
-      white-space: nowrap;
-      pointer-events: none;
-      clip-path: inset(0% 100% 0% 0%);
-    }
-    .wm-tag__in {
+    /* The hero's own composition again: small text hangs at the top, the line of
+       display type stands on the base of the image. */
+    .wm-svcs__head {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      min-height: var(--w-h);
+      width: calc(var(--w-x) - var(--m) - var(--gap));
+      padding-top: clamp(36px, 5.6svh, 60px);
     }
-    .wm-tag__k {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-variation-settings: "wdth" 87.5;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--color-graphite);
+    .wm-svcs__intro {
+      order: 1;
+      margin-top: 22px;
+      font-size: clamp(0.9375rem, 0.4cqw + 0.68rem, 1.1875rem);
+    }
+    .wm-h2 {
+      order: 2;
+      max-width: none;
+      margin: auto 0 -0.16em;
+      padding-top: 32px;
+      font-size: clamp(2.125rem, 3.4cqw, 4.25rem);
       line-height: 1;
     }
-    .wm-tag__n {
-      color: var(--color-ink);
-      font-size: 14px;
-      font-weight: 560;
-      font-variation-settings: "SHRP" 100;
-      line-height: 1.1;
+
+    /* One caption under each half of the image: its base facets are headquarters and the network. */
+    .wm-caps {
+      gap: 0 var(--gap);
+      width: var(--w-w);
+      margin: clamp(40px, 5svh, 64px) 0 0 auto;
     }
-    /* Centred on each facet's flat edge (geometry.ts, x / 240). */
-    .wm-facet[data-f="1"] .wm-tag { left: 10.521%; top: 12px; }
-    .wm-facet[data-f="2"] .wm-tag { left: 50%; top: 12px; }
-    .wm-facet[data-f="3"] .wm-tag { left: 89.479%; top: 12px; }
-    .wm-facet[data-f="4"] .wm-tag { left: 33.75%; bottom: 12px; }
-    .wm-facet[data-f="5"] .wm-tag { left: 66.25%; bottom: 12px; }
+
+    .wm-offer {
+      margin-top: clamp(104px, 14svh, 176px);
+    }
+    .wm-row {
+      grid-template-columns: minmax(0, 4.7fr) minmax(0, 3.2fr) minmax(0, 3.6fr);
+      column-gap: var(--gap);
+      align-items: baseline;
+      padding: 44px 0 48px;
+    }
+    .wm-row__title {
+      grid-column: auto;
+      font-size: clamp(1.875rem, 2.8cqw, 3.25rem);
+    }
+    .wm-row__text {
+      max-width: 36ch;
+    }
+    .wm-row__offers {
+      padding-top: 0;
+    }
+    .wm-row__text,
+    .wm-cap__text {
+      font-size: clamp(1rem, 0.35cqw + 0.72rem, 1.25rem);
+    }
+    .wm-row__offers li {
+      font-size: clamp(0.9375rem, 0.35cqw + 0.66rem, 1.1875rem);
+    }
+    .wm-cap__title {
+      font-size: clamp(1.375rem, 1.5cqw, 1.875rem);
+    }
   }
 
-  @media (min-width: 1024px) and (min-height: 680px) and (max-width: 1279.98px) {
-    .wm-tb-b { grid-column: 4 / 12; }
-    .wm-tb-c { grid-column: 12 / 13; }
-    .wm-svc > .wm-label,
-    .wm-cue__t { display: none; }
-    .wm-svc,
-    .wm-svc ul { gap: 20px; }
-    .wm-svc a { font-size: 14px; }
+  /*
+   * Pinned hero (class set by Hero.tsx): the hero lowers its own photographs
+   * into the socket, so the static copy is not drawn, and the socket lets the
+   * pointer through to them.
+   */
+  .wm-seat .wm-joined {
+    display: none;
+  }
+  .wm-seat .wm-svcs {
+    pointer-events: none;
+  }
+  /* On its way into the socket the image can reach a little below the hero. */
+  .wm-seat .wm-hero {
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
-  @media (min-width: 1920px) {
-    .wm-tag__n { font-size: 15px; }
+  /* ================================================================== */
+  /* Below #services: shared measures and voices                         */
+  /* ================================================================== */
+
+  /* Each section is its own size container; its inner box sets the measures. */
+  .wm-sec {
+    --on: var(--color-ink);
+    --on-2: var(--color-graphite);
+    --hair: var(--color-rule);
+    position: relative;
+    container-type: inline-size;
+    color: var(--on);
+  }
+  .wm-in {
+    --m: clamp(20px, 3.33cqw, 96px);
+    --g: clamp(16px, 1.67cqw, 32px);
+    --gap: clamp(32px, 2.8cqw, 56px);
+    position: relative;
+  }
+  /* A thumb needs more than the text's own height. */
+  .wm-more::before {
+    content: "";
+    position: absolute;
+    inset: -12px -8px;
+  }
+  /* A link to a dark slab lands one pixel into it, so no light line is left under the bar. */
+  [data-tone] {
+    scroll-margin-top: -1px;
+  }
+  .wm-display {
+    margin: 0;
+    color: var(--on);
+    font-weight: 300;
+    font-variation-settings: "SHRP" var(--shrp, 100);
+    letter-spacing: -0.035em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  .wm-h3 {
+    margin: 0;
+    color: var(--on);
+    font-size: clamp(1.5rem, 2.2cqw, 2.75rem);
+    font-weight: 320;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.028em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+  /* A block, so that a title on two lines still aligns by its first. */
+  .wm-h3 .wm-row__in {
+    display: block;
+  }
+  .wm-text {
+    margin: 0;
+    color: var(--on-2);
+    font-size: clamp(1rem, 0.35cqw + 0.72rem, 1.25rem);
+    font-weight: 350;
+    line-height: 1.6;
+    text-wrap: pretty;
   }
 
-  /* Placeholder for the next section (keeps the pin and CTA testable). */
-  .wm-next {
-    min-height: 100svh;
+  /* ------------------------------------------------------------------ */
+  /* Vision — the bronze slab parts like two doors                       */
+  /*                                                                     */
+  /* At rest the white between the doors is the keystone again: full     */
+  /* width at the top, closing 1:3 on each side. Each door is one panel  */
+  /* that only ever moves sideways. Open is the CSS state, so nothing is */
+  /* hidden without JavaScript.                                          */
+  /* ------------------------------------------------------------------ */
+  .wm-vis {
     background: var(--color-gypsum);
+    overflow-x: clip; /* only sideways: the doors overlap the slab above by a pixel, which hides the seam */
+  }
+  .wm-vis__in {
+    --hd: min(48cqw, 300px, 46svh);
+  }
+  .wm-door {
+    position: absolute;
+    z-index: 3;
+    top: -1px;
+    width: calc(50cqw + var(--hd) / 3);
+    height: calc(var(--hd) + 1px);
+    background: var(--color-bronze);
+    pointer-events: none;
+  }
+  .wm-door--l {
+    left: -50cqw;
+    clip-path: polygon(0 0, 50cqw 0, 100% 100%, 0 100%);
+  }
+  .wm-door--r {
+    right: -50cqw;
+    clip-path: polygon(100% 0, calc(100% - 50cqw) 0, 0 100%, 100% 100%);
+  }
+  .wm-vis__key {
+    padding: calc(var(--hd) + 32px) var(--m) 0;
+  }
+  .wm-vis__lead {
+    margin-top: 18px;
+    max-width: 44ch;
+  }
+  .wm-vis__h {
+    margin-top: 36px;
+    font-size: clamp(2.25rem, 7.4cqw, 4rem);
+  }
+  .wm-mission {
+    padding: 72px var(--m) 0;
+  }
+  .wm-mission__text {
+    margin: 18px 0 0;
+    font-size: clamp(1.25rem, 3.2cqw, 1.75rem);
+    font-weight: 320;
+    letter-spacing: -0.018em;
+    line-height: 1.32;
+    text-wrap: pretty;
+  }
+  .wm-mission .wm-more {
+    margin-top: 26px;
+  }
+  @media (min-width: 1024px) {
+    .wm-vis__in {
+      --hd: clamp(520px, calc(100svh - var(--nav)), 62cqw);
+    }
+    .wm-vis__key {
+      display: flex;
+      flex-direction: column;
+      height: var(--hd);
+      padding: clamp(48px, 9svh, 104px) calc(var(--hd) / 3 + var(--m)) clamp(36px, 6svh, 72px);
+    }
+    .wm-vis__h {
+      margin-top: auto;
+      font-size: clamp(2.25rem, min(4.9cqw, 8.6svh), 6.25rem);
+    }
+    .wm-mission {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--g);
+      align-items: baseline;
+      padding-top: clamp(64px, 9svh, 112px);
+    }
+    .wm-mission .wm-kicker {
+      grid-column: 1 / 4;
+    }
+    .wm-mission__text {
+      grid-column: 5 / 12;
+      margin: 0;
+      font-size: clamp(1.25rem, 1.9cqw, 2.25rem);
+    }
+    .wm-mission__link {
+      grid-column: 5 / 12;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Why Choose Us — three floors that stick out of one slanted cut      */
+  /* ------------------------------------------------------------------ */
+  .wm-why {
+    background: var(--color-gypsum);
+    overflow: clip;
+  }
+  .wm-why__in {
+    padding-block: 104px 96px;
+  }
+  .wm-why__h {
+    padding-inline: var(--m);
+    font-size: clamp(3rem, 13.6cqw, 7rem);
+    line-height: 0.95;
+  }
+  /* --cut slides the slanted edge, parallel to itself: 0 = its top corner on the screen's edge, 1 = rest. */
+  .wm-why__photo {
+    --cut: 1;
+    --h: 114cqw;
+    --x0: 62cqw;
+    position: relative;
+    width: calc(var(--x0) + var(--h) / 3);
+    height: var(--h);
+    margin: 32px 0 0;
+    overflow: hidden;
+    clip-path: polygon(
+      0 0,
+      calc(var(--x0) * var(--cut)) 0,
+      calc(var(--x0) * var(--cut) + var(--h) / 3) 100%,
+      0 100%
+    );
+  }
+  .wm-why__drift {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 112%;
+  }
+  .wm-why__rows {
+    margin: 0;
+    padding: 12px var(--m) 0;
+    list-style: none;
+  }
+  .wm-why__row {
+    position: relative;
+    padding: 28px 0 32px;
+  }
+  .wm-why__row + .wm-why__row::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--hair);
+    transform: scaleX(var(--rule, 1));
+    transform-origin: left;
+  }
+  .wm-why__row .wm-text {
+    margin-top: 10px;
+    max-width: 44ch;
+  }
+  @media (min-width: 640px) and (max-width: 1023.98px) {
+    .wm-why__row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: calc(var(--g) * 2);
+      padding-block: 34px 38px;
+    }
+    .wm-why__row .wm-text {
+      margin-top: 0.2em;
+    }
+  }
+  @media (min-width: 1024px) {
+    .wm-why__in {
+      padding-block: clamp(96px, 15svh, 180px) clamp(120px, 18svh, 220px);
+    }
+    .wm-why__stage {
+      --h: 70cqw;
+      --x0: 25cqw;
+      --y1: 26cqw;
+      --step: 15.5cqw;
+      position: relative;
+      height: var(--h);
+    }
+    .wm-why__h {
+      position: absolute;
+      z-index: 1;
+      top: -0.12em;
+      left: calc(var(--x0) + var(--gap));
+      padding: 0;
+      font-size: clamp(3rem, 7.6cqw, 9.5rem);
+      line-height: 1.02;
+      white-space: nowrap;
+    }
+    .wm-why__photo {
+      --h: inherit;
+      --x0: inherit;
+      position: absolute;
+      top: 0;
+      left: 0;
+      margin: 0;
+    }
+    .wm-why__rows {
+      padding: 0;
+    }
+    /* Every rule starts on the cut, so each floor begins further right than the one above. */
+    .wm-why__row {
+      --y: calc(var(--y1) + var(--i) * var(--step));
+      position: absolute;
+      top: var(--y);
+      left: calc(var(--x0) + var(--y) / 3);
+      right: var(--m);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+      column-gap: var(--g);
+      align-items: baseline;
+      padding: 22px 0 0 var(--gap);
+    }
+    .wm-why__row::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 1px;
+      background: var(--hair);
+      transform: scaleX(var(--rule, 1));
+      transform-origin: left;
+    }
+    .wm-why__row .wm-text {
+      margin-top: 0;
+    }
+  }
+  @media (min-width: 1280px) {
+    .wm-why__stage {
+      --h: 62cqw;
+      --y1: 23cqw;
+      --step: 13cqw;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Core Values — the closed W built of six photographs, one per word   */
+  /*                                                                     */
+  /* The keystone is --k wide; every other measure is a plain number, a  */
+  /* share of --k: --s a closed slice, --o what the open one is higher,  */
+  /* --l its left side (1 leans in like the right one, 0 is upright),    */
+  /* --fit what a word leaves free between the slopes, --cap the most it */
+  /* may measure, in --s. --e1 to --e5, the edges between the slices,    */
+  /* come from Values.tsx.                                               */
+  /* ------------------------------------------------------------------ */
+  .wm-vals {
+    --on: #fff;
+    --on-2: #d5eceb;
+    position: relative;
+    container-type: inline-size;
+    overflow: clip;
+    background: var(--color-teal-deep);
+    color: #fff;
+  }
+  .wm-vals__in {
+    --k: 100cqw;
+    --s: 0.13;
+    --o: 0.5;
+    --l: 0;
+    --fit: 0.115;
+    --cap: 1.23;
+    --x: var(--m);
+    --h: calc((6 * var(--s) + var(--o)) * var(--k));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 100svh;
+    padding: calc(var(--nav) + 22px) 0 24px;
+  }
+  .wm-vals__h {
+    margin: 0 var(--m) 18px;
+    font-size: clamp(2.25rem, 9cqw, 3.75rem);
+    line-height: 0.95;
+  }
+  .wm-vals__h .wm-kicker {
+    margin-bottom: 10px;
+  }
+  /* The six texts share one cell, so the longest one sets its height and none moves anything. */
+  .wm-vals__key {
+    position: relative;
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wm-value {
+    --top: calc(var(--i) * var(--s) + var(--above) * var(--o));
+    --foot: calc((var(--i) + 1) * var(--s) + var(--below) * var(--o));
+    --mid: calc(var(--foot) - var(--s) / 2);
+    grid-area: 1 / 1;
+    padding-top: var(--h);
+  }
+  /* Each slice runs a pixel under the next one, so no hairline shows between them. */
+  .wm-value__slice {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--k);
+    height: var(--h);
+    margin: 0;
+    clip-path: polygon(
+      calc(var(--l) * var(--top) * var(--k) / 3) calc(var(--top) * var(--k)),
+      calc((1 - var(--top) / 3) * var(--k)) calc(var(--top) * var(--k)),
+      calc((1 - var(--foot) / 3) * var(--k)) calc(var(--foot) * var(--k) + 1px),
+      calc(var(--l) * var(--foot) * var(--k) / 3) calc(var(--foot) * var(--k) + 1px)
+    );
+  }
+  .wm-value__open {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /*
+   * Always as high as an open slice, and a pixel over: closed, the slice shows the
+   * middle of it. The grade lies on photograph and tint together, so both are cut in
+   * one go; cut apart, a white photograph leaves a pale hairline along the slope.
+   */
+  .wm-value__pic {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    width: 100%;
+    height: calc((var(--s) + var(--o)) * var(--k) + 2px);
+    transform: translateY(calc((var(--top) + var(--foot) - var(--s) - var(--o)) / 2 * var(--k)));
+    filter: contrast(1.05) saturate(0.85);
+  }
+  .wm-value__pic::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 38 36 / 0.86), rgb(0 38 36 / 0.5) 26%, rgb(0 38 36 / 0) 62%) rgb(0 90 86 / 0.84);
+    transition: background-color 0.5s ease;
+  }
+  .wm-value.is-on .wm-value__pic::after {
+    background-color: rgb(0 82 78 / 0.06);
+  }
+  .wm-value__img {
+    object-position: var(--at);
+    filter: brightness(var(--light));
+  }
+  .wm-value__turned {
+    position: absolute;
+    top: 50%;
+    left: calc(50% + var(--l) * var(--shift) * var(--k));
+    width: calc((var(--s) + var(--o)) * var(--k) + 2px);
+    height: var(--k);
+    transform: translate(-50%, -50%) rotate(var(--deg));
+  }
+  .wm-word {
+    --size: 0.12;
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: #d5eceb;
+    font-size: calc(var(--size) * var(--k));
+    font-weight: 300;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: var(--ls);
+    /* Geologica's capitals are .7em tall, and here they are the whole line. */
+    line-height: 0.7;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform-origin: 0 50%;
+    transform: translate(calc(var(--x) + var(--l) * var(--mid) * var(--k) / 3), calc(var(--mid) * var(--k) - 50%))
+      scale(min((1 - (1 + var(--l)) * var(--mid) / 3 - var(--fit)) / var(--em) / var(--size), var(--cap) * var(--s) / var(--size)));
+    transition: color 0.35s ease;
+  }
+  .wm-value.is-on .wm-word {
+    color: #fff;
+  }
+  .wm-value__text {
+    position: relative;
+    margin: 18px var(--m) 0;
+    max-width: 44ch;
+    font-size: 1rem;
+    font-weight: 350;
+    line-height: 1.5;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+    pointer-events: none;
+  }
+  .wm-value.is-on .wm-value__text {
+    z-index: 1;
+    opacity: 1;
+    transition: opacity 0.32s ease 0.26s;
+    pointer-events: auto;
+  }
+  /* The slice's own ring falls outside its cut, so the word carries it. */
+  .wm-value__open:focus-visible .wm-word {
+    outline: 2px solid #fff;
+    outline-offset: 0.09em;
+  }
+  .wm-vals ::selection {
+    background: #fff;
+    color: var(--color-teal-deep);
+  }
+  @media (hover: hover) {
+    .wm-value:not(.is-on) .wm-value__open:hover .wm-value__pic::after {
+      background-color: rgb(0 82 78 / 0.58);
+      transition-duration: 0.15s;
+    }
+  }
+  /* Short phones, and a phone's browser with its bars out. */
+  @media (max-width: 639.98px) and (max-height: 779.98px) {
+    .wm-vals__in {
+      --o: 0.36;
+      padding-top: calc(var(--nav) + 16px);
+    }
+    .wm-vals__h {
+      margin-bottom: 14px;
+    }
+    .wm-value__text {
+      margin-top: 14px;
+      line-height: 1.45;
+    }
+  }
+  @media (min-width: 640px) {
+    .wm-vals__in {
+      --k: clamp(440px, calc((100svh - var(--nav) - 326px) / 0.88), calc(100cqw - 2 * var(--m)));
+      --s: 0.1;
+      --o: 0.28;
+      --l: 1;
+      --fit: 0.1;
+      --x: calc(0.05 * var(--k));
+      padding-block: calc(var(--nav) + 32px) 40px;
+    }
+    .wm-vals__key {
+      margin-inline: var(--m);
+    }
+    .wm-value__slice {
+      left: calc((100% - var(--k)) / 2);
+    }
+    .wm-value__text {
+      margin: 28px 0 0;
+      font-size: 1.25rem;
+    }
+  }
+  /* Beside the keystone there is room for the text: it stands on its foot and follows its slope. */
+  @media (min-width: 640px) and (orientation: landscape) {
+    .wm-value {
+      padding: 0;
+    }
+    .wm-vals__key {
+      width: var(--k);
+      height: var(--h);
+    }
+    .wm-value__text {
+      --lines: 7;
+      --dh: calc(var(--lines) * 1.5em);
+      position: absolute;
+      bottom: 0;
+      left: calc(100% - var(--h) / 3 + var(--gap));
+      width: calc(100cqw - var(--kx) - var(--k) + var(--h) / 3 - var(--gap) - var(--m));
+      height: var(--dh);
+      max-width: none;
+      margin: 0;
+      font-size: 0.9375rem;
+    }
+    /* Real text along the slope: a float with a slanted shape cuts its left edge. */
+    .wm-value__text::before {
+      content: "";
+      float: left;
+      width: calc(var(--dh) / 3);
+      height: var(--dh);
+      shape-outside: polygon(0 0, 100% 0, 0 100%);
+    }
+  }
+  /* A phone on its side: the slices start at the edge of the screen, heading and text beside them. */
+  @media (min-width: 640px) and (max-width: 1023.98px) and (orientation: landscape) {
+    .wm-vals__in {
+      --k: max(56cqw, 468px);
+      --kx: 0px;
+      --s: 0.095;
+      --o: 0.17;
+      --l: 0;
+      --fit: 0.12;
+      --cap: 1.1;
+      --x: var(--m);
+      justify-content: center;
+      padding-block: calc(var(--nav) + 12px) 12px;
+    }
+    .wm-vals__h {
+      position: absolute;
+      top: calc(var(--nav) + 12px);
+      left: calc(var(--k) + var(--gap));
+      margin: 0;
+      font-size: 2.25rem;
+    }
+    .wm-vals__key {
+      margin: 0;
+    }
+    /* The open slice is low here; this keeps the falcon's head in it. */
+    .wm-value:first-child .wm-value__img {
+      object-position: 32% 50%;
+    }
+  }
+  @media (min-width: 1024px) and (orientation: landscape) {
+    .wm-vals__in {
+      --vh: max(100svh, 620px);
+      --s: 0.096;
+      --o: 0.246;
+      --fit: 0.115;
+      --x: calc(0.0575 * var(--k));
+      --k: min(70cqw, calc((var(--vh) - var(--nav) - 64px) / 0.822));
+      --kx: calc((100cqw - var(--k)) / 2);
+      display: block;
+      height: var(--vh);
+      padding: 0;
+    }
+    .wm-vals__key {
+      position: absolute;
+      top: calc(var(--nav) + (var(--vh) - var(--nav) - var(--h)) / 2);
+      left: var(--kx);
+      margin: 0;
+    }
+    /* It stands on the foot of the keystone. */
+    .wm-vals__h {
+      position: absolute;
+      bottom: calc((var(--vh) - var(--nav) - var(--h)) / 2 - 0.13em);
+      left: var(--m);
+      margin: 0;
+      font-size: clamp(2.125rem, 3.4cqw, 4.25rem);
+    }
+    .wm-value__text {
+      font-size: clamp(0.9375rem, 0.4cqw + 0.7rem, 1.5rem);
+    }
+  }
+  @media (min-width: 1280px) and (orientation: landscape) {
+    .wm-value__text {
+      --lines: 5;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* News — one band of photographs, cut 1:3                             */
+  /*                                                                     */
+  /* A photograph is one lean (--dx) wider than its column, so it covers */
+  /* the top corner of the next column and the white between the two     */
+  /* keeps one width. --o opens it from its left edge (1 = open).        */
+  /* ------------------------------------------------------------------ */
+  .wm-news {
+    background: var(--color-gypsum);
+    overflow: clip;
+  }
+  .wm-news__in {
+    padding-block: 112px 104px;
+  }
+  .wm-news__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0 var(--m) 32px;
+  }
+  .wm-news__h {
+    font-size: clamp(3rem, 13cqw, 6rem);
+  }
+  .wm-news__track {
+    --ph: 220px;
+    --dx: calc(var(--ph) / 3);
+    --sg: 10px;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(76cqw, 340px);
+    gap: var(--sg);
+    margin: 0;
+    padding: 0 calc(var(--m) + var(--dx)) 4px var(--m);
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: var(--m);
+    scrollbar-width: none;
+  }
+  .wm-news__track::-webkit-scrollbar {
+    display: none;
+  }
+  .wm-art {
+    position: relative;
+    scroll-snap-align: start;
+  }
+  .wm-art__pic {
+    --o: 1;
+    position: relative;
+    width: calc(100% + var(--dx));
+    height: var(--ph);
+    overflow: hidden;
+    background: var(--color-bronze);
+    clip-path: polygon(
+      var(--dx) 0,
+      calc(var(--dx) + (100% - var(--dx)) * var(--o)) 0,
+      calc((100% - var(--dx)) * var(--o)) 100%,
+      0 100%
+    );
+  }
+  /* The first one runs off the left edge of the page. */
+  .wm-art:first-child .wm-art__pic {
+    width: calc(100% + var(--dx) + var(--m));
+    margin-left: calc(-1 * var(--m));
+    clip-path: polygon(
+      0 0,
+      calc(100% * var(--o)) 0,
+      calc((100% - var(--dx)) * var(--o)) 100%,
+      0 100%
+    );
+  }
+  .wm-art__zoom {
+    position: absolute;
+    inset: 0;
+  }
+  .wm-art__img {
+    transition: scale 0.9s var(--ease-wm-out);
+  }
+  .wm-art .wm-label {
+    margin: 20px 0 0;
+  }
+  .wm-art__title {
+    margin: 12px 0 0;
+    padding-right: 12px;
+    font-size: 1.375rem;
+    font-weight: 360;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.02em;
+    line-height: 1.16;
+    text-wrap: balance;
+  }
+  /* The underline runs through every line of the title in turn. */
+  .wm-art__link {
+    color: inherit;
+    text-decoration: none;
+    background: linear-gradient(var(--color-teal-deep), var(--color-teal-deep)) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.7s var(--ease-wm-out);
+  }
+  .wm-art__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .wm-art__text {
+    margin-top: 10px;
+    padding-right: 16px;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    text-wrap: wrap;
+  }
+  .wm-art__link:focus-visible {
+    background-size: 100% 1px;
+  }
+  @media (hover: hover) {
+    .wm-art:hover .wm-art__link {
+      background-size: 100% 1px;
+    }
+    .wm-art:hover .wm-art__img {
+      scale: 1.045;
+    }
+  }
+  @media (min-width: 1024px) {
+    .wm-news__in {
+      padding-block: clamp(120px, 17svh, 200px) clamp(112px, 16svh, 190px);
+    }
+    .wm-news__head {
+      padding-bottom: clamp(32px, 5svh, 56px);
+    }
+    .wm-news__h {
+      font-size: clamp(3.5rem, 6.4cqw, 8rem);
+    }
+    .wm-news__track {
+      --ph: clamp(240px, 40svh, 500px);
+      --sg: clamp(12px, 1.1cqw, 22px);
+      grid-auto-columns: auto;
+      grid-template-columns: minmax(0, 1.9fr) repeat(3, minmax(0, 1fr));
+      padding: 0 var(--m);
+      overflow: visible;
+    }
+    /* The last one runs off the right edge. */
+    .wm-art:last-child .wm-art__pic {
+      width: calc(100% + var(--m));
+      clip-path: polygon(
+        var(--dx) 0,
+        calc(var(--dx) + (100% - var(--dx)) * var(--o)) 0,
+        calc(100% * var(--o)) 100%,
+        0 100%
+      );
+    }
+    .wm-art__title {
+      font-size: clamp(1.125rem, 1.45cqw, 1.75rem);
+    }
+    .wm-art__text {
+      font-size: clamp(0.9375rem, 0.25cqw + 0.72rem, 1.125rem);
+    }
+    .wm-art:first-child .wm-art__title {
+      max-width: 15em;
+      font-size: clamp(1.75rem, 2.7cqw, 3.25rem);
+      font-weight: 320;
+      letter-spacing: -0.03em;
+      line-height: 1.06;
+    }
+    .wm-art:first-child .wm-art__text {
+      max-width: 44ch;
+      margin-top: 16px;
+      font-size: clamp(1rem, 0.35cqw + 0.72rem, 1.25rem);
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The invitation, and the mark opens                                  */
+  /*                                                                     */
+  /* Two bronze slabs. The lower one is held at the foot of the window   */
+  /* while the upper one scrolls away, and the W comes out from behind   */
+  /* it, joined, holding the two together. Closing.tsx then writes --mg, */
+  /* from nearly 1 to 0: the pieces part and leave the white M.          */
+  /*                                                                     */
+  /* Never give .wm-end a transform, a filter or overflow: hidden (it    */
+  /* would kill the sticky edge). --H needs cqw, so every child is its   */
+  /* own size container and .wm-end itself is none.                      */
+  /* ------------------------------------------------------------------ */
+  .wm-end {
+    --pk: 36px;
+    /* On phones the W runs from edge to edge. */
+    --H: min(70cqw, max(46svh, 240px));
+    position: relative;
+    isolation: isolate;
+    background: #fff;
+    overflow: clip;
+  }
+  .wm-close {
+    --on: #f4f6f5;
+    --on-2: var(--color-rule);
+    --hair: rgb(203 211 209 / 0.2);
+    z-index: 3;
+    background: var(--color-bronze);
+  }
+  .wm-close__in {
+    display: flex;
+    flex-direction: column;
+    padding: 96px var(--m) 72px;
+  }
+  .wm-close__h {
+    font-size: min(calc((100cqw - 2 * var(--m)) / 5.25), 9rem);
+    line-height: 0.94;
+    text-wrap: wrap;
+  }
+  .wm-close__top {
+    display: grid;
+    gap: 48px;
+    margin-top: 32px;
+  }
+  .wm-close__text {
+    max-width: 42ch;
+    font-size: clamp(1.0625rem, 0.4cqw + 0.76rem, 1.375rem);
+  }
+  .wm-close__cta {
+    width: 100%;
+    margin-top: 28px;
+  }
+  .wm-close__mail {
+    display: inline-block;
+    margin-top: 14px;
+    color: var(--on);
+    font-size: min(calc((100cqw - 2 * var(--m)) / 12.8), 2.25rem);
+    font-weight: 320;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .wm-close .wm-uline::after {
+    background: var(--color-teal);
+  }
+  .wm-copy {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--on-2);
+    font: inherit;
+    font-size: 0.9375rem;
+    text-decoration: underline;
+    text-decoration-color: rgb(203 211 209 / 0.4);
+    text-underline-offset: 5px;
+    cursor: pointer;
+    transition: color 0.25s ease, text-decoration-color 0.25s ease;
+  }
+  .wm-copy:hover {
+    color: var(--on);
+    text-decoration-color: var(--color-teal);
+  }
+  .wm-close__place {
+    margin-top: 24px;
+  }
+  .wm-close__city {
+    margin: 12px 0 0;
+    font-size: 1.375rem;
+    font-weight: 340;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.02em;
+  }
+  .wm-close :focus-visible,
+  .wm-foot :focus-visible {
+    outline-color: var(--color-teal);
+  }
+  /* One pixel of overlap hides the seam between the slab and the pieces. */
+  .wm-part {
+    position: relative;
+    z-index: 1;
+    margin-top: -1px;
+    container-type: inline-size;
+  }
+  /* The slab's own shadow on the white; wider than the page, so that it does not fade at the sides. */
+  .wm-part::before {
+    content: "";
+    position: absolute;
+    inset: -40px -40px 100%;
+    box-shadow: 0 calc(var(--H) * 0.02) calc(var(--H) * 0.08) rgb(34 64 60 / 0.16);
+  }
+  .wm-part__w {
+    position: relative;
+    width: calc(var(--H) * 1.428571);
+    height: var(--H);
+    margin: 0 auto;
+  }
+  /* The hero's light, from the upper left. The shadow comes as the pieces part, so the first lines are pure white. */
+  .wm-part__w > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: rgb(34 64 60);
+    will-change: opacity;
+  }
+  .wm-part__near {
+    translate: calc(var(--H) * 0.012) calc(var(--H) * 0.016);
+    filter: blur(calc(var(--H) * 0.016));
+    opacity: calc(0.14 * (1 - var(--mg, 0)));
+  }
+  .wm-part__far {
+    translate: calc(var(--H) * 0.045) calc(var(--H) * 0.06);
+    filter: blur(calc(var(--H) * 0.05));
+    opacity: calc(0.17 * (1 - var(--mg, 0)));
+  }
+  .wm-part__w > div {
+    position: absolute;
+    inset: 0;
+    background: var(--color-bronze);
+  }
+  .wm-edge {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    height: var(--pk);
+    margin-top: -1px;
+    background: var(--color-bronze);
+  }
+  @media (min-width: 640px) {
+    .wm-close__top {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: calc(var(--g) * 2);
+      margin-top: 48px;
+    }
+    .wm-close__cta {
+      width: auto;
+    }
+    .wm-close__mail {
+      font-size: 1.5rem;
+    }
+  }
+  /* The hero's composition once more: small text hangs at the top, the line stands at the foot. */
+  @media (min-width: 1024px) {
+    .wm-end {
+      --pk: 48px;
+      /* The bar, the whole W and the footer make up the last screen. */
+      --H: min(38cqw, max(100svh - 480px, 41svh));
+    }
+    .wm-close__in {
+      min-height: max(520px, calc(100svh - var(--nav)));
+      padding: clamp(64px, 11svh, 120px) var(--m) clamp(24px, 4svh, 44px);
+    }
+    .wm-close__top {
+      order: -1;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--g);
+      margin: 0;
+    }
+    .wm-close__say {
+      grid-column: 1 / 6;
+    }
+    .wm-close__contact {
+      grid-column: 8 / 13;
+    }
+    .wm-close__mail {
+      font-size: clamp(1.5rem, 2.2cqw, 2.75rem);
+    }
+    .wm-close__city {
+      font-size: clamp(1.375rem, 1.5cqw, 1.875rem);
+    }
+    /* The line measures 9.815em: it runs from margin to margin. */
+    .wm-close__h {
+      margin: auto 0 0 -0.06em;
+      padding-top: 40px;
+      font-size: min(calc((100cqw - 2 * var(--m)) / 9.95), 13rem);
+      line-height: 0.92;
+      white-space: nowrap;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Footer — the lower slab                                             */
+  /* ------------------------------------------------------------------ */
+  .wm-foot {
+    --on: #f4f6f5;
+    --on-2: var(--color-rule);
+    --hair: rgb(203 211 209 / 0.2);
+    margin-top: -1px;
+    background: var(--color-bronze);
+  }
+  .wm-foot__in {
+    display: grid;
+    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+    gap: 44px var(--g);
+    padding: 44px var(--m) calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+  .wm-foot__name {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 560;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+  .wm-foot__tag {
+    margin: 12px 0 0;
+    font-size: clamp(1.375rem, 1.7cqw, 2.125rem);
+    font-weight: 320;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .wm-foot__who,
+  .wm-foot__place,
+  .wm-foot__base {
+    grid-column: 1 / -1;
+  }
+  .wm-foot ul {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wm-foot__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--on);
+    font-size: 1rem;
+    line-height: 1.25;
+    text-decoration: none;
+  }
+  .wm-foot .wm-uline::after {
+    bottom: 9px;
+    background: var(--color-teal);
+  }
+  .wm-foot__place p:not(.wm-kicker) {
+    margin: 10px 0 0;
+    line-height: 44px;
+  }
+  .wm-foot__base {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hair);
+    color: var(--on-2);
+    font-size: 0.875rem;
+  }
+  .wm-foot__base p {
+    margin: 0;
+  }
+  .wm-foot__base .wm-foot__link {
+    color: inherit;
+    font-size: inherit;
+  }
+  @media (min-width: 1024px) {
+    .wm-foot__in {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      row-gap: 56px;
+      padding-top: clamp(40px, 6svh, 72px);
+    }
+    .wm-foot__who { grid-column: 1 / 5; }
+    .wm-foot__links { grid-column: 5 / 7; }
+    .wm-foot__svcs { grid-column: 7 / 10; }
+    .wm-foot__place { grid-column: 10 / 13; }
+    .wm-foot ul,
+    .wm-foot__place p:not(.wm-kicker) {
+      margin-top: 8px;
+    }
+    .wm-foot__links .wm-foot__link,
+    .wm-foot__svcs .wm-foot__link,
+    .wm-foot__place .wm-foot__link {
+      min-height: 34px;
+    }
+    .wm-foot__place p:not(.wm-kicker) {
+      line-height: 34px;
+    }
+    .wm-foot__links .wm-uline::after,
+    .wm-foot__svcs .wm-uline::after,
+    .wm-foot__place .wm-uline::after {
+      bottom: 5px;
+    }
   }
 }
 
@@ -1088,15 +2632,19 @@ html.wm-intro .wm-hero {
     transition-duration: 0.15s !important;
     transition-property: color, background-color, border-color, opacity, fill !important;
   }
-  .wm-uline::after,
-  .wm-svc__u {
+  .wm-art:hover .wm-art__img {
+    scale: none;
+  }
+  /* The finished mark scrolls past as one piece. */
+  .wm-edge {
+    position: relative;
+  }
+  .wm-uline::after {
     transform: scaleX(1);
     opacity: 0;
   }
   .wm-uline:hover::after,
-  .wm-uline:focus-visible::after,
-  .wm-svc a:hover .wm-svc__u,
-  .wm-svc a:focus-visible .wm-svc__u {
+  .wm-uline:focus-visible::after {
     opacity: 1;
   }
   .wm-btn::after {
@@ -1107,4 +2655,2886 @@ html.wm-intro .wm-hero {
   .wm-btn:focus-visible::after {
     opacity: 1;
   }
+}
+
+@layer components {
+  /* >>> About page */
+  /* ------------------------------------------------------------------ */
+  /* About                                                               */
+  /*                                                                     */
+  /* No photograph has a frame. Each one runs out into the ground the    */
+  /* text stands on: the sky into white, the water into teal, the dark   */
+  /* plaster into bronze.                                                */
+  /* ------------------------------------------------------------------ */
+  /* ---------- Arrival ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .wm-ab-arr__h {
+      animation: wm-ab-up 1.5s 0.05s var(--ease-wm-out) both;
+    }
+    .wm-ab-arr__rise {
+      animation: wm-ab-rise 1.7s var(--ease-wm-out) both;
+    }
+    .wm-ab-arr__lead {
+      animation: wm-ab-lead 0.9s 0.6s var(--ease-wm-out) both;
+    }
+  }
+  @keyframes wm-ab-up {
+    from { transform: translateY(100svh); }
+  }
+  @keyframes wm-ab-rise {
+    from { transform: translateY(9%); }
+  }
+  @keyframes wm-ab-lead {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+
+  /* The photograph is used in units of its own 900 x 600; --pw is its width on screen. */
+  .wm-ab-arr {
+    background: #fff;
+  }
+  .wm-ab-arr__in {
+    --pw: 360cqw;
+    --col: 232; /* the column on the left edge of the window */
+    --wall: clamp(56px, 11svh, 120px);
+    --fs: calc((100cqw - 2 * var(--m)) / 5.22);
+    /* Keeps the dome clear of the text above it: it goes down behind the wall. */
+    --sink: max(0px, var(--nav) + clamp(12px, 3.4svh, 40px) + var(--fs) * 1.9 + 132px - (100svh - var(--wall) - var(--pw) * 0.2));
+    height: 100svh;
+    min-height: 520px;
+    overflow: clip;
+  }
+  .wm-ab-arr__h {
+    position: absolute;
+    left: calc(var(--m) - 0.04em);
+    top: calc(var(--nav) + clamp(12px, 3.4svh, 40px));
+    font-size: var(--fs);
+    line-height: 0.95;
+    white-space: nowrap;
+  }
+  .wm-ab-arr__h span {
+    display: block;
+  }
+  .wm-ab-arr__lead {
+    position: absolute;
+    left: var(--m);
+    top: calc(var(--nav) + clamp(12px, 3.4svh, 40px) + var(--fs) * 1.9 + clamp(14px, 3svh, 30px));
+    max-width: min(27em, calc(100cqw - 2 * var(--m)));
+    color: var(--color-ink);
+    font-size: clamp(1.0625rem, 1.5cqw + 0.7rem, 1.625rem);
+    font-weight: 330;
+    letter-spacing: -0.012em;
+    line-height: 1.42;
+    text-wrap: pretty;
+  }
+  .wm-ab-arr__site {
+    position: absolute;
+    left: calc(var(--pw) / -900 * var(--col));
+    top: calc(100% - var(--wall) - var(--pw) * 0.4956);
+    width: var(--pw);
+    height: calc(var(--pw) / 1.5);
+    pointer-events: none;
+  }
+  .wm-ab-arr__far,
+  .wm-ab-arr__rise {
+    position: absolute;
+    inset: 0;
+  }
+  .wm-ab-arr__rise {
+    top: var(--sink);
+  }
+  /* The outline of the building, a hair outside it: what little sky is left in it is white too. */
+  .wm-ab-arr__img {
+    object-fit: cover;
+    clip-path: polygon(0 70.6%, 10.6% 70.6%, 15.2% 66.8%, 23.6% 60.4%, 32.4% 54.5%, 42.8% 48.9%, 53.2% 43.7%, 63.6% 39%, 74% 34.9%, 84.4% 30.9%, 94.8% 26.9%, 100% 24.7%, 100% 85%, 0 85%);
+    filter: saturate(0.5) brightness(1.1) contrast(1.06);
+  }
+  .wm-ab-arr__wall {
+    position: absolute;
+    left: 0;
+    top: 66.6667%;
+    width: 100%;
+    height: auto;
+    fill: var(--color-gypsum);
+  }
+  .wm-ab-arr__wall .wm-ab-far {
+    fill: #e4e9e8;
+  }
+  .wm-ab-arr__wall .wm-ab-joint {
+    fill: none;
+    stroke: var(--color-rule);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  @media (min-width: 640px) {
+    .wm-ab-arr__in {
+      --pw: 150cqw;
+      --col: 150;
+      --sink: 0px;
+      --fs: calc((100cqw - 2 * var(--m)) / 8.1);
+    }
+    .wm-ab-arr__h span {
+      display: inline;
+    }
+    .wm-ab-arr__lead {
+      top: calc(var(--nav) + clamp(12px, 3.4svh, 40px) + var(--fs) + clamp(14px, 3.4svh, 40px));
+    }
+  }
+  @media (min-width: 1024px) {
+    .wm-ab-arr__in {
+      --pw: 100cqw;
+      --col: 0;
+      --wall: clamp(64px, 13svh, 150px);
+      --sink: max(0px, var(--nav) + clamp(12px, 3.4svh, 40px) + var(--fs) * 0.98 + 12px - (100svh - var(--wall) - var(--pw) * 0.3256));
+    }
+    .wm-ab-arr__lead {
+      max-width: 24em;
+    }
+  }
+
+  /* Phones on their side: the headline gives way to the height. */
+  @media (min-width: 640px) and (max-height: 559.98px) {
+    .wm-ab-arr__in {
+      --pw: 100cqw;
+      --col: 0;
+      --wall: 40px;
+      --fs: min((100cqw - 2 * var(--m)) / 8.1, 21svh);
+      --sink: max(0px, var(--nav) + var(--fs) + 26px - (100svh - var(--wall) - var(--pw) * 0.3256));
+      min-height: 340px;
+    }
+    .wm-ab-arr__lead {
+      max-width: 22em;
+      font-size: 1.0625rem;
+    }
+  }
+
+  /* ---------- The wall: story and values ---------- */
+  .wm-ab-wall {
+    background: var(--color-gypsum);
+  }
+  .wm-ab-story {
+    position: relative;
+    padding: 72px var(--m) 88px;
+    border-top: 1px solid var(--color-rule);
+  }
+  .wm-ab-story__say {
+    margin-top: 22px;
+    font-size: clamp(2rem, 8.6cqw, 3.25rem);
+    line-height: 1.06;
+    text-wrap: pretty;
+  }
+  .wm-ab-story__say a {
+    text-decoration: underline;
+    text-decoration-color: var(--color-teal);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.14em;
+    transition: color 0.3s ease;
+  }
+  @media (hover: hover) {
+    .wm-ab-story__say a:hover { color: var(--color-teal-deep); }
+  }
+  .wm-ab-story .wm-text {
+    margin-top: 24px;
+  }
+  /* Above the shadow of the logo, which leans in from the next part. */
+  .wm-ab-story > :not(.wm-ab-shade) {
+    position: relative;
+    z-index: 1;
+  }
+  .wm-ab-dark {
+    mask-image: linear-gradient(108.435deg, #000 calc(var(--lit) * 1.2 - 20%), transparent calc(var(--lit) * 1.2));
+  }
+
+  /* The shadow of the logo stands on the ledge above the values, and leans from there. */
+  .wm-ab-name {
+    position: relative;
+    padding: 40px var(--m) 0;
+    overflow-x: clip;
+  }
+  .wm-ab-name__dusk {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent, #e3e9e7 62%);
+  }
+  .wm-ab-name__text {
+    position: relative;
+    z-index: 1;
+  }
+  .wm-ab-name__say {
+    margin-top: 18px;
+    max-width: 17em;
+    font-size: clamp(1.5rem, 6.4cqw, 2rem);
+    line-height: 1.16;
+    letter-spacing: -0.03em;
+  }
+  .wm-ab-name__say span {
+    display: block;
+  }
+  .wm-ab-name__mark {
+    position: relative;
+    margin-top: 56px;
+    aspect-ratio: 240 / 168;
+  }
+  .wm-ab-name__cast,
+  .wm-ab-name__cast svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .wm-ab-name__cast {
+    transform-origin: 50% 100%;
+    will-change: transform;
+  }
+  .wm-ab-name__cast svg {
+    overflow: visible;
+  }
+  .wm-ab-name__cast .wm-ab-name__white {
+    fill: #fff;
+  }
+  .wm-ab-name__soft {
+    filter: blur(1.2cqw);
+    opacity: 0;
+  }
+  @media (min-width: 1024px) {
+    .wm-ab-name {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--g);
+      align-items: end;
+      padding-top: clamp(24px, 4svh, 48px);
+    }
+    .wm-ab-name__text {
+      grid-column: 1 / 4;
+      padding-bottom: clamp(32px, 5svh, 56px);
+    }
+    .wm-ab-name__say {
+      font-size: clamp(1.375rem, 1.75cqw, 2.25rem);
+    }
+    .wm-ab-name__mark {
+      grid-column: 4 / 13;
+      width: min(100%, 102svh);
+      margin-top: 0;
+    }
+  }
+  .wm-ab-stones {
+    position: relative;
+    border-top: 1px solid var(--color-rule);
+  }
+  .wm-ab-stones__h,
+  .wm-ab-stone {
+    position: relative;
+    padding: 28px var(--m) 34px;
+  }
+  .wm-ab-stones__h {
+    padding-block: 40px 56px;
+    font-size: clamp(3rem, 13.6cqw, 7rem);
+    line-height: 0.95;
+  }
+  .wm-ab-stone {
+    border-top: 1px solid var(--color-rule);
+  }
+  .wm-ab-stone h3 {
+    font-size: clamp(2rem, 8.6cqw, 2.75rem);
+  }
+  .wm-ab-stone .wm-text {
+    margin-top: 12px;
+    max-width: 42ch;
+  }
+  .wm-ab-shade {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    mask-image: linear-gradient(transparent, #000 24%, #000 60%, transparent);
+  }
+  /* Under the ledge the shadows begin at once, and end in the sky. */
+  .wm-ab-stones .wm-ab-shade {
+    mask-image: linear-gradient(#000 70%, transparent 96%);
+  }
+  /* Three slanted shadows, 1:3, on one wide sheet. */
+  .wm-ab-shade i {
+    position: absolute;
+    inset: 0 -40cqw;
+    background: linear-gradient(108.435deg, transparent 12%, rgb(14 23 22 / 0.05) 0 24%, transparent 0 41%, rgb(14 23 22 / 0.05) 0 46%, transparent 0 63%, rgb(14 23 22 / 0.05) 0 82%, transparent 0);
+  }
+  @media (min-width: 640px) and (max-width: 1023.98px) {
+    .wm-ab-stone {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: calc(var(--g) * 2);
+    }
+    .wm-ab-stone .wm-text { margin-top: 0.4em; }
+  }
+  @media (min-width: 1024px) {
+    .wm-ab-story {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--g);
+      padding-block: clamp(96px, 16svh, 176px) clamp(110px, 18svh, 200px);
+    }
+    .wm-ab-story .wm-kicker {
+      grid-column: 1 / 4;
+      align-self: start;
+      padding-top: clamp(14px, 1.45cqw, 28px);
+    }
+    .wm-ab-story__say {
+      grid-column: 4 / 13;
+      margin-top: 0;
+      font-size: clamp(2.5rem, 4.5cqw, 5.75rem);
+      line-height: 1.04;
+    }
+    .wm-ab-story .wm-text {
+      margin-top: clamp(40px, 7svh, 72px);
+    }
+    .wm-ab-story__a { grid-column: 4 / 8; }
+    .wm-ab-story__b { grid-column: 8 / 12; }
+
+    .wm-ab-stones,
+    .wm-ab-stones ul {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+    .wm-ab-stones ul {
+      display: contents;
+    }
+    .wm-ab-stones__h,
+    .wm-ab-stone {
+      min-height: clamp(210px, 31svh, 340px);
+      padding-block: clamp(24px, 3.6svh, 40px) clamp(32px, 5svh, 56px);
+    }
+    .wm-ab-stones__h { grid-column: span 5; font-size: clamp(3.5rem, 6.4cqw, 8rem); }
+    .wm-ab-stone:nth-child(4n + 1),
+    .wm-ab-stone:nth-child(4n + 2) { grid-column: span 7; }
+    .wm-ab-stone:nth-child(4n + 3),
+    .wm-ab-stone:nth-child(4n) { grid-column: span 5; }
+    .wm-ab-stone:nth-child(odd) { border-left: 1px solid var(--color-rule); }
+    .wm-ab-stone:first-child { border-top: 0; }
+    /* The last stone is left blank; its joints run out into the sky of the next section. */
+    .wm-ab-stones::after {
+      content: "";
+      position: relative;
+      grid-column: span 5;
+      border: solid var(--color-rule);
+      border-width: 1px 0 0 1px;
+      mask-image: linear-gradient(#000 40%, transparent);
+    }
+    .wm-ab-stone h3 { font-size: clamp(2.25rem, 3.9cqw, 5rem); }
+  }
+
+  .wm-ab-nb {
+    white-space: nowrap;
+  }
+
+  /* ---------- The sea: mission ---------- */
+  /* --hz: the horizon, from the top of the section. The photograph's horizon is at 52.9% of its height. */
+  .wm-ab-sea {
+    --hz: 66svh;
+    position: relative;
+    background: var(--color-teal-deep);
+  }
+  .wm-ab-sea__body {
+    container-type: inline-size;
+    overflow: clip;
+  }
+  @media (min-width: 1024px) {
+    .wm-ab-sea { --hz: 82svh; }
+  }
+  .wm-ab-sea__in {
+    --W: max(100cqw, 84svh);
+    --on: #f4f6f5;
+    --on-2: #e3ebe9;
+    background: linear-gradient(var(--color-gypsum) var(--hz), var(--color-teal-deep) 0);
+  }
+  .wm-ab-sea__photo {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--hz) - var(--W) * 0.7053);
+    width: var(--W);
+    height: calc(var(--W) * 1.33333);
+    margin-left: calc(var(--W) / -2);
+    overflow: clip;
+    filter: saturate(0.85);
+    /* Whatever part of the sky the section leaves out, the fade begins on the section's own edge. */
+    --cut: max(0px, var(--W) * 0.7053 - var(--hz));
+    mask-image: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + 52svh));
+  }
+  .wm-ab-sea__water {
+    position: absolute;
+    inset: 0;
+  }
+  /* 8% larger, standing on the horizon: room for the clouds to drift. */
+  .wm-ab-sea__clouds {
+    position: absolute;
+    inset: 0 0 auto;
+    overflow: clip;
+    scale: 1.08;
+    transform-origin: 50% 100%;
+  }
+  .wm-ab-sea__depth {
+    position: absolute;
+    inset: 66% 0 0;
+    background: linear-gradient(rgb(0 120 115 / 0), var(--color-teal-deep) 94%);
+  }
+  .wm-ab-sea__sky {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: var(--hz);
+    padding: 0 var(--m) clamp(36px, 6.4svh, 84px);
+  }
+  .wm-ab-sea__h {
+    color: var(--color-ink);
+    font-size: clamp(2rem, 9.6cqw, 3.5rem);
+  }
+  .wm-ab-sea__deep {
+    position: relative;
+    margin-top: max(var(--W) * 0.42, 54svh);
+    padding: 0 var(--m) 104px;
+  }
+  .wm-ab-sea__say {
+    margin-top: 20px;
+    font-size: clamp(1.625rem, 6.6cqw, 2.5rem);
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    text-wrap: pretty;
+  }
+  .wm-ab-sea__deep .wm-text {
+    margin-top: 28px;
+    max-width: 44ch;
+  }
+  .wm-ab-sea__tone {
+    position: absolute;
+    inset: calc(var(--hz) + 8vw) 0 0;
+    visibility: hidden;
+  }
+  @media (min-width: 1024px) {
+    .wm-ab-sea__h {
+      max-width: 17em;
+      font-size: clamp(2.75rem, min(5.7cqw, 9.4svh), 7.5rem);
+    }
+    .wm-ab-sea__deep {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--g);
+      padding-bottom: clamp(120px, 20svh, 220px);
+    }
+    .wm-ab-sea__deep .wm-kicker { grid-column: 1 / -1; }
+    .wm-ab-sea__say {
+      grid-column: 1 / 9;
+      font-size: clamp(2rem, 3.1cqw, 4rem);
+      line-height: 1.1;
+    }
+    .wm-ab-sea__deep .wm-text {
+      grid-column: 9 / 13;
+      align-self: end;
+      margin: 0;
+    }
+  }
+
+  /* ---------- The skylight: vision ---------- */
+  /* The photograph is used in units of its own 900 x 1350; --P is its width on screen. */
+  .wm-ab-lux {
+    --on: #f4f6f5;
+    --on-2: var(--color-rule);
+    background: var(--color-bronze);
+    overflow: clip;
+  }
+  .wm-ab-lux__in {
+    --P: clamp(116cqw, 80svh, 150cqw);
+    padding: calc(var(--P) * 0.9) var(--m) 48px;
+  }
+  .wm-ab-lux__photo {
+    position: absolute;
+    left: -14cqw;
+    top: 0;
+    width: var(--P);
+    height: calc(var(--P) * 1.5);
+    filter: brightness(1.18) saturate(0.85);
+    mask-image: linear-gradient(#000 44%, transparent 72%);
+  }
+  .wm-ab-lux__dusk {
+    position: absolute;
+    inset: 0;
+    background: #211a15;
+    opacity: 0;
+  }
+  .wm-ab-lux__text,
+  .wm-ab-lux__foot {
+    position: relative;
+  }
+  .wm-ab-lux__k {
+    display: block;
+  }
+  .wm-ab-lux__h {
+    margin-top: 18px;
+    max-width: 8.4em;
+    font-size: clamp(2.75rem, 12.6cqw, 5rem);
+    text-wrap: wrap;
+  }
+  .wm-ab-lux__on {
+    margin-top: 22px;
+    color: var(--on);
+    font-size: clamp(1.25rem, 5.4cqw, 1.75rem);
+    font-weight: 320;
+    letter-spacing: -0.018em;
+    line-height: 1.34;
+  }
+  .wm-ab-lux__foot {
+    margin-top: 72px;
+  }
+  .wm-ab-lux__say {
+    font-size: clamp(1.625rem, 6.6cqw, 2.25rem);
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+  }
+  .wm-ab-lux__foot .wm-text {
+    margin-top: 20px;
+    max-width: 40ch;
+  }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .wm-ab-lux__in {
+      --P: 74cqw;
+      height: calc(var(--P) * 1.5 + 7svh);
+      padding: 0;
+    }
+    .wm-ab-lux__photo {
+      left: 0;
+      mask-image: linear-gradient(90deg, #000 66%, transparent), linear-gradient(#000 80%, transparent);
+      mask-composite: intersect;
+    }
+    .wm-ab-lux__text {
+      padding: 0 var(--m) 0 0;
+      height: 100%;
+    }
+    /* The rim of the skylight, kept 50 units away from the text. */
+    .wm-ab-lux__rim {
+      float: left;
+      width: var(--P);
+      height: calc(var(--P) * 1.5);
+      shape-outside: polygon(0 0, 43.3% 0, 53.3% 11.1%, 63.3% 22.2%, 73.3% 33.3%, 82.2% 44.4%, 91% 55.5%, 97.8% 66.7%, 100% 74%, 100% 100%, 0 100%);
+    }
+    .wm-ab-lux__k {
+      padding-top: clamp(96px, 9cqw, 170px);
+    }
+    .wm-ab-lux__h {
+      max-width: none;
+      margin-top: clamp(18px, 1.8cqw, 32px);
+      font-size: clamp(3.25rem, 6.2cqw, 8rem);
+    }
+    .wm-ab-lux__on {
+      padding-right: 3cqw;
+      margin-top: clamp(24px, 2.4cqw, 44px);
+      font-size: clamp(1.25rem, 1.85cqw, 2.25rem);
+    }
+    .wm-ab-lux__foot {
+      position: absolute;
+      left: var(--m);
+      bottom: calc(clamp(24px, 5cqw, 96px) + 7svh);
+      width: 28cqw;
+      margin: 0;
+    }
+    .wm-ab-lux__say {
+      font-size: clamp(1.625rem, 2.35cqw, 3rem);
+    }
+  }
+  /* <<< About page */
+
+  /* >>> Service pages */
+  /* ------------------------------------------------------------------ */
+  /* Service pages                                                       */
+  /*                                                                     */
+  /* A page is one piece of the W: data-piece 1 business, 2 healthcare,  */
+  /* 3 trading. On the first screen --s is the size of one unit of the   */
+  /* W; everything that touches the piece is reckoned from it, so words  */
+  /* and slants stay together at every size.                             */
+  /* A scene is drawn from --q, 0 to 1 (use-course.ts). Without it every */
+  /* part falls back to the state in which it is read.                   */
+  /* ------------------------------------------------------------------ */
+  .wm-sv {
+    --deep: #0f2529; /* the dark of the operating room, and of open water */
+    background: var(--color-gypsum);
+    overflow-x: clip;
+  }
+  .wm-sv-h {
+    font-size: clamp(2.75rem, 6.4cqw, 8rem);
+  }
+
+  /* ---------- First screen ---------- */
+  .wm-sv-arr {
+    z-index: 1; /* the tip hangs into the next section */
+    pointer-events: none;
+  }
+  .wm-sv-arr a {
+    pointer-events: auto;
+  }
+  /* The passage is plain white; the ground comes up after it. */
+  .wm-sv-arr::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: var(--veil, 0);
+  }
+  .wm-sv-arr__in {
+    --H: 100svh;
+    --lead: clamp(1.0625rem, 2.2cqw + 0.2rem, 1.5rem);
+    min-height: var(--H);
+  }
+  .wm-sv-w {
+    position: absolute;
+    left: var(--wx);
+    top: var(--nav);
+    width: calc(240 * var(--s));
+    height: calc(168 * var(--s));
+  }
+  .wm-sv-w__piece,
+  .wm-sv-w__drift {
+    position: absolute;
+    inset: 0;
+  }
+  .wm-sv-w__photo {
+    position: absolute;
+  }
+  .wm-sv-arr__words {
+    position: relative;
+  }
+  .wm-sv-arr__h {
+    font-size: var(--fs);
+    line-height: 0.92;
+    white-space: nowrap;
+  }
+  .wm-sv-ln {
+    display: block;
+    clip-path: inset(-0.04em -0.5em -0.2em);
+  }
+  .wm-sv-ln > span {
+    display: block;
+  }
+  .wm-sv-arr__lead {
+    margin: 0;
+    color: var(--on);
+    font-size: var(--lead);
+    font-weight: 330;
+    letter-spacing: -0.012em;
+    line-height: 1.42;
+    text-wrap: pretty;
+  }
+  .wm-sv-arr__on {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .wm-sv-ln > span {
+      animation: wm-sv-up 1.3s calc(0.1s + var(--late, 0s)) var(--ease-wm-out) both;
+    }
+    .wm-sv-ln + .wm-sv-ln > span {
+      animation-delay: calc(0.2s + var(--late, 0s));
+    }
+    .wm-sv-arr__lead,
+    .wm-sv-arr__on {
+      animation: wm-sv-in 0.9s calc(0.5s + var(--late, 0s)) ease-out both;
+    }
+    html.wm-covered .wm-sv-arr * {
+      animation-play-state: paused;
+    }
+  }
+  @keyframes wm-sv-up {
+    from { transform: translateY(118%); }
+  }
+  @keyframes wm-sv-in {
+    from { opacity: 0; }
+  }
+
+  /* Phones and tablets held upright: the words are in the flow, below --y1. */
+  .wm-sv-arr__words {
+    padding: var(--y1) var(--m) clamp(20px, 3svh, 32px);
+  }
+  .wm-sv-arr__lead {
+    margin-top: calc(0.2 * var(--fs) + 2px); /* clear of the letters that hang */
+  }
+  .wm-sv-arr__on {
+    margin-top: 22px;
+  }
+  /*
+   * Business: the first word stands beside the tip of the piece and ends on the right margin, the second
+   * runs under it. The name is as large as the width allows, or as the room beside the tip does; the
+   * piece takes the height that is left, and on a tall phone runs a little off the window.
+   */
+  [data-piece="1"] .wm-sv-arr__in {
+    --w1: 3.86; /* the first word, in em */
+    --col: calc(100cqw - 2 * var(--m));
+    --room: calc(100svh - var(--nav) - 224px);
+    --fs: max(var(--col) / 6.3, min(var(--col) / 5.5, (100cqw - var(--m) - var(--room) / 3) / 3.7));
+    --x1: calc(100cqw - var(--m) - var(--w1) * var(--fs));
+    --s: calc((var(--room) - 1.6 * var(--fs)) / 89.25);
+    --wx: calc(var(--x1) - 0.24 * var(--fs) - 29.75 * var(--s));
+    --y1: calc(var(--nav) + 89.25 * var(--s) - 0.5 * var(--fs));
+  }
+  [data-piece="1"] .wm-sv-arr__h {
+    margin-left: -0.05em;
+  }
+  [data-piece="1"] .wm-sv-ln:first-child {
+    margin-left: calc(var(--x1) - var(--m) + 0.05em);
+  }
+  /* Healthcare: the piece hangs on the axis and every word runs across it. */
+  [data-piece="2"] .wm-sv-arr__in {
+    --fs: min((100cqw - 2 * var(--m)) / 6, 13svh);
+    --s: calc((100svh - var(--nav) - 136px) / 99);
+    --ax: 50cqw; /* the axis */
+    --wx: calc(var(--ax) - 120 * var(--s));
+    --y1: calc(100svh - 1.84 * var(--fs) - 248px);
+  }
+  [data-piece="2"] .wm-sv-arr__words {
+    text-align: center;
+  }
+  [data-piece="2"] .wm-sv-arr__lead {
+    max-width: 25em;
+    margin-inline: auto;
+  }
+  .wm-sv-arr__echo {
+    --on: #fff;
+    isolation: isolate;
+    position: absolute;
+    left: calc(-1 * var(--wx));
+    top: calc(-1 * var(--nav));
+    width: 100cqw;
+    height: var(--H);
+  }
+  /* The photograph goes dark behind the words. */
+  .wm-sv-arr__echo::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    height: calc(var(--nav) + 99 * var(--s));
+    background: linear-gradient(rgb(12 18 19 / 0) 36%, rgb(12 18 19 / 0.8) 58%, rgb(12 18 19 / 0.95) 82%);
+  }
+  [data-piece="2"] .wm-sv-w__photo {
+    translate: 0 -7%;
+  }
+  /* Trading: the words first; the piece under them runs off the window. */
+  [data-piece="3"] .wm-sv-arr__in {
+    --y1: calc(var(--nav) + 12px);
+    --fs: calc((100cqw - 2 * var(--m)) / 3.62);
+    --s: min(1.66cqw, 1.1svh);
+    --wx: calc(106cqw - 240 * var(--s));
+  }
+  [data-piece="3"] .wm-sv-arr__h {
+    margin-left: -0.05em;
+  }
+  @media (max-width: 639.98px), (max-width: 1023.98px) and (orientation: portrait) {
+    [data-piece="3"] .wm-sv-w {
+      position: relative;
+      top: 0;
+      margin: 12px 0 calc(-78.75 * var(--s));
+    }
+  }
+
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .wm-sv-arr__in {
+      --H: max(100svh, 380px);
+      --vh: calc(var(--H) - var(--nav));
+      --lead: clamp(1.0625rem, 0.72cqw + 0.78rem, 1.625rem);
+      height: var(--H);
+    }
+    .wm-sv-arr__words {
+      padding: 0;
+    }
+    .wm-sv-arr__words:not(.wm-sv-arr__echo) {
+      position: absolute;
+      inset: 0;
+    }
+    .wm-sv-arr__h,
+    .wm-sv-arr__say {
+      position: absolute;
+      margin: 0;
+    }
+    .wm-sv-arr__lead {
+      margin: 0;
+    }
+    .wm-sv-arr__on {
+      margin-top: clamp(14px, 3.2svh, 36px);
+    }
+    /* Business: the lines start on the long edge of the piece, 1 across for every 3 down; the lead starts at its elbow. */
+    [data-piece="1"] .wm-sv-arr__in {
+      --s: min(var(--vh) * 0.0128, 0.72cqw);
+      --wx: var(--m);
+      --fs: min(11.7cqw, var(--H) * 0.195);
+      --pb: clamp(18px, 4svh, 52px);
+      --elbow: calc(var(--wx) + 55 * var(--s) + 0.2 * var(--fs));
+    }
+    [data-piece="1"] .wm-sv-arr__h {
+      margin: 0;
+      left: calc(var(--wx) + 55 * var(--s) - (var(--H) - var(--pb) - 0.5 * var(--fs) - var(--nav) - 13.5 * var(--s)) / 3 + 0.2em);
+      bottom: var(--pb);
+    }
+    [data-piece="1"] .wm-sv-ln:first-child {
+      margin-left: calc(0.92em / 3);
+    }
+    [data-piece="1"] .wm-sv-arr__say {
+      left: var(--elbow);
+      top: calc(var(--nav) + var(--up, 13.5 * var(--s) - 0.4 * var(--lead)));
+      width: min(25 * var(--lead), 100cqw - var(--m) - var(--elbow));
+    }
+    [data-piece="2"] .wm-sv-arr__in {
+      --s: min(var(--vh) * 0.0139, 0.78cqw);
+      --fs: min(14.2cqw, var(--H) * 0.225);
+      --lead: clamp(1rem, 0.42cqw + 0.72rem, 1.5rem);
+      --pb: clamp(14px, 3.4svh, 44px);
+    }
+    .wm-sv-arr__echo::before {
+      --top: calc(var(--H) - var(--pb) - 1.84 * var(--fs));
+      background: linear-gradient(
+        rgb(12 18 19 / 0) calc(var(--top) - 0.9 * var(--fs)),
+        rgb(12 18 19 / 0.76) calc(var(--top) + 0.1 * var(--fs)),
+        rgb(12 18 19 / 0.94) calc(var(--top) + 1.3 * var(--fs))
+      );
+    }
+    [data-piece="2"] .wm-sv-arr__h {
+      left: calc(var(--ax) - 50cqw);
+      width: 100cqw;
+      bottom: var(--pb);
+    }
+    [data-piece="2"] .wm-sv-arr__say {
+      left: var(--m);
+      top: calc(var(--nav) + 3.4svh);
+      width: calc(var(--ax) - 33 * var(--s) - var(--m) - 20px);
+      text-align: left;
+    }
+    [data-piece="3"] .wm-sv-arr__in {
+      --s: min(var(--vh) * 0.0176, 0.98cqw);
+      --wx: calc(103cqw - 240 * var(--s));
+      --elbow: calc(var(--wx) + 185 * var(--s));
+      --fs: min((var(--elbow) - var(--m)) / 3.72, var(--H) * 0.24);
+    }
+    [data-piece="3"] .wm-sv-arr__h {
+      left: calc(var(--m) - 0.05em);
+      margin: 0;
+      top: calc(var(--nav) + 2.6svh);
+    }
+    [data-piece="3"] .wm-sv-arr__say {
+      left: var(--m);
+      bottom: clamp(16px, 5svh, 60px);
+      width: min(25 * var(--lead), var(--elbow) - var(--m));
+    }
+  }
+  /* A phone on its side: the names give way, so that the words and the button fit above or below them. */
+  @media (min-width: 640px) and (max-height: 540px) and (orientation: landscape) {
+    .wm-sv .wm-sv-arr__in {
+      --lead: 1rem;
+      --pb: 14px;
+      --fs: calc(var(--H) * 0.158);
+      --ax: 58cqw;
+    }
+    [data-piece="3"].wm-sv .wm-sv-arr__in {
+      --fs: calc(var(--H) * 0.142);
+    }
+    .wm-sv .wm-sv-arr__say {
+      --up: 8px;
+    }
+  }
+
+  /* ---------- Statement ---------- */
+  .wm-sv-say__in {
+    padding: 80px var(--m) 104px;
+  }
+  .wm-sv-say__text {
+    display: grid;
+    gap: 22px;
+    margin-top: 28px;
+  }
+  .wm-sv-say__first {
+    margin: 0;
+    font-size: clamp(1.25rem, 1.75cqw, 2.125rem);
+    font-weight: 320;
+    letter-spacing: -0.018em;
+    line-height: 1.34;
+    text-wrap: pretty;
+  }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .wm-sv-say__in {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--g);
+      padding-block: clamp(110px, 18svh, 220px) clamp(130px, 24svh, 280px);
+    }
+    .wm-sv-say__text {
+      margin-top: clamp(32px, 3.4cqw, 64px);
+    }
+    [data-piece="1"] .wm-sv-say__h { grid-column: 5 / 13; }
+    [data-piece="1"] .wm-sv-say__text { grid-column: 7 / 13; }
+    [data-piece="2"] .wm-sv-say__h { grid-column: 1 / 6; }
+    [data-piece="2"] .wm-sv-say__text { grid-column: 8 / 13; margin-top: 0.6em; }
+    [data-piece="3"] .wm-sv-say__h { grid-column: 1 / 8; }
+    [data-piece="3"] .wm-sv-say__text { grid-column: 1 / 7; }
+  }
+
+  /* ---------- The offers: shared voice ---------- */
+  .wm-sv-offers {
+    display: grid;
+    gap: 36px calc(var(--g) * 2);
+  }
+  .wm-sv-offer .wm-text {
+    margin-top: 12px;
+    max-width: 40ch;
+  }
+
+  /* ---------- Business: into line ---------- */
+  /* --L: how tall the picture is. --c counts the slabs; 0 is the first whose foot is in the window. */
+  .wm-sv-line__steel {
+    --count: 6;
+    --w: calc(100cqw / var(--count));
+    --L: min(112cqw, 58svh);
+    position: relative;
+    z-index: 1;
+    height: var(--L);
+    /* The teal stands a little way up behind the slabs, so the last gaps at their feet are not white. */
+    background: linear-gradient(var(--color-teal-deep) 0 0) 0 100% / 100% 3svh no-repeat;
+    pointer-events: none;
+  }
+  .wm-sv-slab {
+    /* Its own share of the way, eased at both ends. */
+    --t: clamp(0, (var(--q, 1) - var(--turn)) / 0.62, 1);
+    --out: calc((1 - var(--t) * var(--t) * (3 - 2 * var(--t))) * var(--off) * 1svh);
+    position: absolute;
+    top: 0;
+    left: calc(var(--w) * var(--c));
+    width: calc(var(--w) + var(--L) / 3 + 1px);
+    height: var(--L);
+    clip-path: polygon(calc(var(--L) / 3) 0, 100% 0, calc(var(--w) + 1px) 100%, 0 100%);
+    translate: calc(var(--out) / -3) var(--out);
+  }
+  .wm-sv-slab__pic {
+    position: absolute;
+    top: 0;
+    left: calc(var(--w) * (-2 - var(--c)));
+    width: calc(100cqw + var(--w) * 4);
+    height: 100%;
+    filter: contrast(1.04) brightness(1.06) saturate(0.9);
+  }
+  .wm-sv-slab:nth-child(n + 11) {
+    display: none;
+  }
+  .wm-sv-line__in {
+    --on: #fff;
+    --on-2: #e0f1f0;
+    margin-top: -1px;
+    padding: 64px var(--m) 0;
+    background: var(--color-teal-deep);
+    scroll-margin-top: 30svh;
+  }
+  .wm-sv-line .wm-sv-offers {
+    margin-top: 36px;
+  }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .wm-sv-line__steel {
+      --count: 12;
+      --L: clamp(280px, 66svh, 56cqw);
+    }
+    .wm-sv-slab:nth-child(n + 11) {
+      display: block;
+    }
+    .wm-sv-line__in {
+      padding-top: clamp(56px, 9svh, 110px);
+    }
+    .wm-sv-offers {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .wm-sv-line .wm-sv-offers {
+      margin-top: clamp(36px, 6svh, 72px);
+    }
+  }
+
+  /* ---------- Healthcare: into daylight ---------- */
+  /* --hy, --hs: where the heading stands in the window, and its size. The offers follow from it. */
+  .wm-sv-lux {
+    --q0: 0.6; /* standing still, the picture shows the light half open */
+    --hy: 64svh;
+    --hs: clamp(2.75rem, 6.4cqw, 8rem);
+    position: relative;
+    background: #fff;
+  }
+  .wm-sv-lux__stage {
+    position: relative;
+    height: 100svh;
+    container-type: inline-size;
+    overflow: clip;
+    background: var(--deep);
+  }
+  .wm-sv-lux__room,
+  .wm-sv-lux__day {
+    /* The photograph is used in units of its own 900 x 600: the hub at 302, 310, the middle of the lamp at 348, 291. */
+    --pw: 188cqw;
+    --lx: 50cqw;
+    --ly: 37svh;
+    --q1: var(--q, var(--q0));
+    --off: calc(1 - min(1, var(--q1) * 2));
+    --cx: calc(var(--lx) - var(--pw) * 0.051 * var(--off));
+    --cy: calc(var(--ly) + var(--pw) * 0.021 * var(--off));
+    --r: calc((66cqw + 62svh) * var(--q1) * var(--q1));
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+  }
+  .wm-sv-lux__room {
+    --on: #f4f6f5;
+  }
+  .wm-sv-lux__lamp {
+    position: absolute;
+    left: calc(var(--lx) - var(--pw) * 0.3867);
+    top: calc(var(--ly) - var(--pw) * 0.3233);
+    width: var(--pw);
+    height: calc(var(--pw) / 1.5);
+    mask-image: linear-gradient(transparent 2%, #000 26%, #000 74%, transparent), linear-gradient(90deg, transparent, rgb(0 0 0 / 0.14) 8%, rgb(0 0 0 / 0.6) 15%, #000 22%, #000 66%, transparent);
+    mask-composite: intersect;
+  }
+  .wm-sv-lux__day {
+    background: #fff;
+  }
+  .wm-sv-lux__img {
+    object-position: 30% 50%;
+    filter: brightness(1.06) saturate(0.8);
+  }
+  /* At last the floor of the corridor runs out into the white of the page, and the offers come to stand on it. */
+  .wm-sv-lux__day::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--hy) - 10svh) 0 0;
+    background: linear-gradient(rgb(255 255 255 / 0), rgb(255 255 255 / 0.88) 52%, #fff);
+    opacity: clamp(0, (var(--q1) - 0.8) * 5, 1);
+  }
+  .wm-sv-lux__h {
+    position: absolute;
+    z-index: 1;
+    top: var(--hy);
+    left: var(--m);
+    font-size: var(--hs);
+    white-space: nowrap;
+  }
+  .wm-sv-lux__tone {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100svh;
+    visibility: hidden;
+  }
+  /* "What We Offer" stops here with the heading in view. */
+  .wm-sv-lux__floor {
+    scroll-margin-top: calc(100svh - var(--hy) + 24px);
+  }
+  .wm-sv-lux__in {
+    padding: 48px var(--m) 0;
+  }
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .wm-sv-lux {
+      --q0: 0;
+      --way: 120svh;
+    }
+    .wm-sv-lux__track {
+      height: calc(100svh + var(--way));
+    }
+    .wm-sv-lux__stage {
+      position: sticky;
+      top: 0;
+    }
+    /* The rim passes under the bar at about two thirds of the way. */
+    .wm-sv-lux__tone {
+      height: calc(var(--way) * 0.5 + var(--nav));
+    }
+    .wm-sv-lux__floor {
+      margin-top: calc(var(--hy) - 100svh);
+      scroll-margin-top: min(28svh, var(--hy) - var(--nav));
+    }
+    .wm-sv-lux__in {
+      min-height: calc(100svh - var(--hy));
+      padding-top: calc(var(--hs) + clamp(28px, 4.4svh, 52px));
+    }
+  }
+  @media (min-width: 640px) and (orientation: portrait) {
+    .wm-sv-lux__room,
+    .wm-sv-lux__day {
+      --pw: 140cqw;
+    }
+  }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .wm-sv-lux {
+      --hy: 46svh;
+    }
+    .wm-sv-lux__room,
+    .wm-sv-lux__day {
+      --pw: min(150svh, 88cqw);
+      --lx: 66.5cqw;
+      --ly: 54svh;
+    }
+    .wm-sv-lux .wm-sv-lux__floor {
+      scroll-margin-top: calc(var(--hy) - var(--nav));
+    }
+    .wm-sv-lux__img {
+      object-position: 50% 60%;
+    }
+  }
+
+  /* ---------- Trading: the crossing ---------- */
+  .wm-sv-sea {
+    --on: #f4f6f5;
+    --on-2: #dfe8e7;
+    background: var(--deep);
+    overflow-x: clip;
+  }
+  .wm-sv-sea__plane {
+    /* The ship's photograph: 900 x 600, bow at 350, 170, stern at 685, 515. */
+    --sw: 236cqw;
+    --sx: -83cqw;
+    --far: 14cqw;
+    --rest: calc(1 - var(--q, 1));
+    translate: calc(var(--far) * var(--rest) * var(--rest)) 0;
+  }
+  .wm-sv-sea__water {
+    position: absolute;
+    top: 0;
+    left: var(--sx);
+    width: var(--sw);
+    height: calc(var(--sw) / 1.5);
+    filter: brightness(0.86) contrast(1.05) hue-rotate(6deg);
+    mask-image: linear-gradient(#000 88%, transparent);
+  }
+  .wm-sv-sea__more {
+    position: absolute;
+    inset: 0;
+    left: calc(-100% + 1px);
+    width: 100%;
+    scale: -1 1;
+  }
+  .wm-sv-sea__in {
+    padding: 64px var(--m) 0;
+  }
+  .wm-sv-sea__offers {
+    --under: calc(var(--sw) * 0.58 - 64px - 2.75rem);
+    margin-top: var(--under);
+    scroll-margin-top: calc(var(--under) + 4.5rem);
+  }
+  .wm-sv-sea .wm-sv-offer {
+    margin-left: calc(var(--n) * 6cqw);
+  }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .wm-sv-sea {
+      --k: 1;
+    }
+    .wm-sv-sea__plane {
+      --sw: calc(150cqw * var(--k));
+      --sx: calc(-14cqw * var(--k));
+      --far: 34cqw;
+    }
+    .wm-sv-sea__water {
+      mask-image: none;
+    }
+    .wm-sv-sea__in {
+      min-height: calc(85cqw * var(--k));
+      padding-top: 7cqw;
+    }
+    .wm-sv-sea__offers {
+      --under: 9cqw;
+      scroll-margin-top: 18cqw;
+    }
+    .wm-sv-sea .wm-sv-offers {
+      display: block;
+    }
+    /* Alongside: the hull runs 15.3 across for every 18 down, and so do the offers. */
+    .wm-sv-sea .wm-sv-offer {
+      width: calc(29cqw * var(--k));
+      min-height: calc(18cqw * var(--k));
+      margin-left: calc(var(--n) * 15.3cqw * var(--k));
+    }
+  }
+  @media (min-width: 640px) and (max-width: 1023.98px) and (orientation: landscape) {
+    .wm-sv-sea {
+      --k: 1.24; /* larger, so the words keep apart */
+    }
+  }
+
+  /* ---------- Reasons: one running text ---------- */
+  .wm-sv-why__in {
+    padding: 104px var(--m) 104px;
+  }
+  [data-piece="1"] .wm-sv-why {
+    --on: #fff;
+    --on-2: #e0f1f0;
+    background: var(--color-teal-deep);
+  }
+  [data-piece="2"] .wm-sv-why {
+    background: #fff;
+  }
+  [data-piece="3"] .wm-sv-why {
+    --on: #f4f6f5;
+    --on-2: #d5dedd;
+  }
+  [data-piece="3"] .wm-sv-why__in {
+    background: var(--deep);
+  }
+  .wm-sv-why__run {
+    margin-top: 32px;
+    color: var(--on-2);
+    font-size: clamp(1.1875rem, 1.75cqw, 2.125rem);
+    font-weight: 320;
+    letter-spacing: -0.014em;
+    line-height: 1.38;
+    text-wrap: pretty;
+  }
+  .wm-sv-why__run li + li {
+    margin-top: 1.2em;
+  }
+  .wm-sv-why__run :is(h3, p) {
+    display: inline;
+    margin: 0;
+  }
+  .wm-sv-why__run h3 {
+    color: var(--on);
+    font-weight: 480;
+    font-variation-settings: "SHRP" 100;
+  }
+  .wm-sv-why__run h3::after {
+    content: ".";
+  }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .wm-sv-why__in {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--g);
+      padding-block: clamp(110px, 20svh, 230px);
+    }
+    /* The photograph reaches 15cqw into this section, and goes dark there. */
+    [data-piece="3"] .wm-sv-why__in {
+      padding-top: clamp(56px, 9svh, 100px);
+      background: linear-gradient(transparent, var(--deep) 14.6cqw);
+    }
+    .wm-sv-why__in > h2 {
+      grid-column: 1 / 6;
+    }
+    .wm-sv-why__run {
+      grid-column: 6 / 13;
+      margin-top: 0.4em;
+    }
+  }
+
+  /* ---------- Onward ---------- */
+  .wm-sv-on__in {
+    --u: calc((100cqw - 2 * var(--m) - 5cqw) / 121);
+    padding: 96px var(--m) 104px;
+  }
+  .wm-sv-on__say {
+    font-size: clamp(1.625rem, 2.55cqw, 3.25rem);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+  }
+  .wm-sv-on__list {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin: 72px calc(-1 * var(--m)) 0;
+    padding: 0 var(--m);
+    border-top: 1px solid var(--color-rule);
+  }
+  .wm-sv-on__item {
+    width: calc(var(--w) * var(--u));
+  }
+  .wm-sv-on__link {
+    display: block;
+    color: var(--on);
+    text-decoration: none;
+  }
+  .wm-sv-on__hang {
+    display: block;
+    height: calc(var(--h) * var(--u));
+    clip-path: var(--clip);
+  }
+  .wm-sv-on__drop {
+    position: relative;
+    display: block;
+    height: 100%;
+    overflow: clip;
+  }
+  .wm-sv-on__drop img {
+    transition: scale 1.2s var(--ease-wm-out);
+  }
+  .wm-sv-on__name {
+    display: block;
+    margin-top: 18px;
+    font-size: clamp(1.375rem, 2.5cqw, 3.25rem);
+    line-height: 1.05;
+  }
+  .wm-sv-on__name svg {
+    display: inline-block;
+    width: 0.56em;
+    height: 0.56em;
+    margin-left: 0.16em;
+    vertical-align: 0.04em;
+    color: var(--color-teal-deep);
+  }
+  @media (hover: hover) {
+    .wm-sv-on__link:hover img {
+      scale: 1.06;
+    }
+    .wm-sv-on__link:hover .wm-row__arrow {
+      translate: 6px 0;
+    }
+  }
+  .wm-sv-on__link:focus-visible .wm-row__arrow {
+    translate: 6px 0;
+  }
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    /* From margin to margin: every piece at its place in the mark. */
+    .wm-sv-on__in {
+      --u: calc((100cqw - 2 * var(--m)) / 240);
+      height: calc(99 * var(--u) + clamp(150px, 16cqw, 320px));
+      padding: 0;
+    }
+    .wm-sv-on__list {
+      position: absolute;
+      inset: 0 0 auto;
+      display: block;
+      margin: 0;
+    }
+    .wm-sv-on__item {
+      position: absolute;
+      left: calc(var(--m) + var(--x) * var(--u));
+    }
+    .wm-sv-on__name {
+      margin-top: 1.6cqw;
+    }
+    .wm-sv-on__say {
+      position: absolute;
+      top: clamp(48px, 7cqw, 130px);
+    }
+    [data-piece="1"] .wm-sv-on__say { left: var(--m); width: calc(74 * var(--u)); }
+    [data-piece="2"] .wm-sv-on__say { left: calc(var(--m) + 72 * var(--u)); width: calc(94 * var(--u)); }
+    [data-piece="3"] .wm-sv-on__say { left: calc(var(--m) + 166 * var(--u)); width: calc(74 * var(--u)); }
+  }
+
+  /* Over the dark room and the open water the bar takes their colour instead of the teal. */
+  body:has(.wm-sv:is([data-piece="2"], [data-piece="3"])) .wm-header.is-stuck:not([data-menu-open])[data-tone="teal"] {
+    --bar: #0f2529;
+  }
+  /* <<< Service pages */
+
+  /* >>> Services overview, and the page for unknown addresses */
+  /* ------------------------------------------------------------------ */
+  /* Services overview: the upper row of the W at the scale of the window */
+  /*                                                                    */
+  /* Every outline is a polygon in lengths of the stage (.wm-so__in),   */
+  /* so no script measures anything. --so-d is how far a piece's slanted */
+  /* edges have moved out: the one that is pointed at comes down, the   */
+  /* others go up, and the white between them only changes places.      */
+  /* ------------------------------------------------------------------ */
+  @property --so-d {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  /* Upright windows: one below the other, cut by the right edge of the window. */
+  .wm-so {
+    background: #fff;
+    overflow: clip;
+  }
+  .wm-so__in {
+    /* The word runs from margin to margin. */
+    --fs: calc((100cqw - 2 * var(--m)) / 3.38);
+    --head: calc(var(--fs) * 1.16);
+    --R: max(15.5rem, calc(31.75rem - 66.7cqw), calc((100svh - var(--nav) - var(--head) - 24px) / 3));
+    --foot: 30cqw;
+    --gap: 10px;
+    --D: 14px;
+    height: calc(var(--head) + 3 * var(--R) + 24px);
+    margin-top: var(--nav);
+  }
+  .wm-so__h {
+    position: absolute;
+    left: calc(var(--m) - 0.075em);
+    top: 0;
+    margin: 0;
+    padding-right: 0.1em;
+    font-size: var(--fs);
+    font-weight: 250;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: clip;
+  }
+  .wm-so__h span {
+    display: block;
+  }
+
+  /* The W the passage lands on; its row has the box of the stage. */
+  .wm-so__seat {
+    --sw: min(100cqw, (100svh - var(--nav)) * 1.428571);
+    --sx: calc((100cqw - var(--sw)) / 2);
+    position: absolute;
+    left: var(--sx);
+    top: 0;
+    width: var(--sw);
+    aspect-ratio: 240 / 168;
+    pointer-events: none;
+  }
+  .wm-so__row {
+    position: absolute;
+    left: calc(-1 * var(--sx));
+    top: 0;
+    width: 100cqw;
+    height: calc(var(--head) + 3 * var(--R));
+  }
+  .wm-so__piece {
+    --so-d: 0px;
+    --y0: calc(var(--head) + var(--n) * var(--R));
+    --y1: calc(var(--head) + (var(--n) + 1) * var(--R) - var(--gap));
+    --x1: calc(100cqw - var(--foot) - var(--so-d));
+    position: absolute;
+    inset: 0;
+    color: #fff;
+    background: var(--color-bronze);
+    clip-path: polygon(
+      calc(var(--x1) - (var(--y1) - var(--y0)) / 3) var(--y0),
+      100cqw var(--y0),
+      100cqw var(--y1),
+      100cqw var(--y1),
+      var(--x1) var(--y1)
+    );
+    transition: --so-d 0.8s var(--ease-wm-out);
+  }
+  .wm-so__piece .wm-so__h {
+    color: #fff;
+  }
+  .wm-so__piece[data-f="1"] { --n: 0; --y0: 0px; --shade: block; }
+  .wm-so__piece[data-f="2"] { --n: 1; }
+  /* Its fourth and fifth corner lie on the slanted side, so that it keeps its slope on the way there. */
+  .wm-so__piece[data-f="3"] {
+    --n: 2;
+    clip-path: polygon(
+      calc(var(--x1) - (var(--y1) - var(--y0)) / 3) var(--y0),
+      100cqw var(--y0),
+      100cqw var(--y1),
+      var(--x1) var(--y1),
+      calc(var(--x1) - (var(--y1) - var(--y0)) * 0.28) calc(var(--y0) + (var(--y1) - var(--y0)) * 0.16)
+    );
+  }
+  .wm-so__photo {
+    position: absolute;
+    isolation: isolate;
+    overflow: hidden;
+    right: 0;
+    top: var(--y0);
+    width: calc(var(--foot) + (var(--y1) - var(--y0)) / 3 + var(--D));
+    height: calc(var(--y1) - var(--y0));
+  }
+  /* Quiets the photograph behind the word, and all of it while another service is lit. */
+  .wm-so__photo::before,
+  .wm-so__photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .wm-so__photo::before {
+    z-index: 1;
+    display: var(--shade, none);
+    background: linear-gradient(rgb(14 23 22 / 0.42) calc(var(--head) * 0.72), transparent calc(var(--head) * 1.2));
+  }
+  .wm-so__photo::after {
+    background: var(--color-ink);
+    opacity: var(--so-dim, 0);
+    transition: opacity 0.6s var(--ease-wm-out);
+  }
+
+  .wm-so__list {
+    position: absolute;
+    inset: var(--head) 0 auto;
+    display: grid;
+    grid-auto-rows: var(--R);
+    padding: 0;
+  }
+  .wm-so__item {
+    position: relative;
+    padding-left: var(--m);
+  }
+  .wm-so__in-text::before {
+    content: "";
+    float: right;
+    width: calc(var(--foot) + var(--R) / 3 + 14px);
+    height: var(--R);
+    shape-outside: polygon(0 0, 100% 0, 100% 100%, calc(var(--R) / 3) 100%);
+  }
+  .wm-so__title {
+    margin: 0;
+    font-size: clamp(1.4375rem, 6.2cqw, 3rem);
+    font-weight: 320;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.03em;
+    line-height: 1.04;
+  }
+  .wm-so__link {
+    text-decoration: none;
+  }
+  /* One plain frame instead of one around two stepped lines. The site's own rule is in no layer, hence !important. */
+  .wm-so__link:focus-visible {
+    outline: none !important;
+  }
+  .wm-so__item:has(.wm-so__link:focus-visible) .wm-so__more {
+    outline: 2px solid var(--color-teal-deep);
+    outline-offset: 6px;
+  }
+  .wm-so__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .wm-so__name {
+    display: inline-block;
+  }
+  /* Moved aside they would lie above the link's ::after, and take the pointer from it. */
+  .wm-so__lead,
+  .wm-so__more {
+    pointer-events: none;
+  }
+  .wm-so__lead {
+    margin: 10px 0 0;
+    color: var(--color-graphite);
+    font-size: clamp(0.875rem, 1.6cqw + 0.5rem, 1.25rem);
+    font-weight: 360;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .wm-so__more {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding-bottom: 5px;
+    font-size: 15px;
+    font-weight: 480;
+    font-variation-settings: "SHRP" 100;
+    line-height: 1.2;
+  }
+  .wm-so__more::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: var(--color-teal);
+    transform: scaleX(0.35);
+    transform-origin: left;
+    transition: transform 0.5s var(--ease-wm-out);
+  }
+  .wm-so__more svg {
+    transition: translate 0.5s var(--ease-wm-out);
+  }
+
+  /* The lit service. */
+  .wm-so[data-lit] .wm-so__piece {
+    --so-d: calc(-1 * var(--D));
+    --so-dim: 0.32;
+  }
+  .wm-so[data-lit="1"] [data-f="1"],
+  .wm-so[data-lit="2"] [data-f="2"],
+  .wm-so[data-lit="3"] [data-f="3"] {
+    &.wm-so__piece {
+      --so-d: var(--D);
+      --so-dim: 0;
+    }
+    & .wm-so__more::after {
+      transform: scaleX(1);
+    }
+    & .wm-so__more svg {
+      translate: 5px 0;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .wm-so__in {
+      --R: max(19.5rem, calc((100svh - var(--nav) - var(--head) - 40px) / 3));
+      --foot: 34cqw;
+      --gap: 14px;
+    }
+    .wm-so__title {
+      font-size: 2.625rem;
+    }
+  }
+
+  /* Wide windows: side by side, cut by the left edge. The text stands in the white beside its piece. */
+  @media (min-width: 1024px), (min-width: 640px) and (orientation: landscape) {
+    .wm-so__in {
+      --H: max(calc(100svh - var(--nav)), 34rem);
+      --P: calc((100cqw - var(--m)) / 3);
+      --L: min(calc((var(--P) - 28px) * 1.5), calc(var(--H) - 128px));
+      --D: clamp(12px, 3.4svh, 34px);
+      /* How far above the tips the text begins. */
+      --k: clamp(130px, 19svh, 220px);
+      /* From margin to margin, unless the window is so low that the word would reach the titles. */
+      --fs: min(calc((100cqw - 2 * var(--m)) / 3.38), calc((var(--L) - var(--k) - 40px) / 0.8));
+      height: var(--H);
+    }
+    .wm-so__h {
+      top: -0.04em;
+    }
+    .wm-so__row {
+      height: var(--H);
+    }
+    .wm-so__piece {
+      --shade: block;
+      --t: calc(var(--m) + var(--n) * var(--P));
+      --l: calc(var(--L) + 3 * var(--so-d));
+      --w: calc(var(--l) / 3);
+      /* The cut corner beside the middle piece, as in the logo. */
+      --cut: calc(var(--l) * 0.05042);
+      clip-path: polygon(
+        calc(var(--t) - var(--w)) 0,
+        calc(var(--t) + var(--w)) 0,
+        var(--t) var(--l),
+        var(--t) var(--l),
+        var(--t) var(--l)
+      );
+    }
+    .wm-so__piece[data-f="1"] {
+      clip-path: polygon(
+        calc(var(--t) - var(--w)) 0,
+        calc(var(--t) + var(--w) - 2 * var(--cut)) 0,
+        calc(var(--t) + var(--w) - var(--cut)) calc(3 * var(--cut)),
+        var(--t) var(--l),
+        var(--t) var(--l)
+      );
+    }
+    .wm-so__piece[data-f="3"] {
+      clip-path: polygon(
+        calc(var(--t) - var(--w) + 2 * var(--cut)) 0,
+        calc(var(--t) + var(--w)) 0,
+        var(--t) var(--l),
+        var(--t) var(--l),
+        calc(var(--t) - var(--w) + var(--cut)) calc(3 * var(--cut))
+      );
+    }
+    .wm-so__photo {
+      right: auto;
+      top: 0;
+      left: calc(var(--t) - var(--L) / 3 - var(--D));
+      width: calc(var(--L) * 2 / 3 + 2 * var(--D));
+      height: calc(var(--L) + 3 * var(--D));
+    }
+    /* The surgeon at work below the word, not behind it. */
+    .wm-so__piece[data-f="2"] .wm-so__img {
+      transform: scale(1.4);
+      transform-origin: 38% 0;
+    }
+    .wm-so__list {
+      inset: 0;
+      display: block;
+    }
+    .wm-so__item {
+      position: static;
+      padding: 0;
+    }
+    .wm-so__item[data-f="1"] { --n: 0; }
+    .wm-so__item[data-f="2"] { --n: 1; }
+    .wm-so__item[data-f="3"] { --n: 2; }
+    .wm-so__in-text {
+      position: absolute;
+      left: calc(var(--m) + var(--n) * var(--P));
+      top: calc(var(--L) - var(--k));
+      width: calc(var(--P) - 60px);
+    }
+    .wm-so__in-text::before {
+      float: left;
+      width: calc(var(--k) / 3 + 18px);
+      height: calc(var(--k) + 54px);
+      shape-outside: polygon(0 0, 100% 0, 0 100%);
+    }
+    .wm-so__title {
+      font-size: clamp(1.625rem, min(2.7cqw, 5.2svh), 3.5rem);
+    }
+    .wm-so__lead {
+      max-width: 22.5em;
+      font-size: clamp(0.9375rem, 0.45cqw + 0.62rem, 1.25rem);
+      line-height: 1.55;
+    }
+    .wm-so__name,
+    .wm-so__lead,
+    .wm-so__more {
+      transition: translate 0.8s var(--ease-wm-out);
+    }
+    .wm-so__link::after {
+      inset: calc(var(--k) - var(--L)) auto auto calc(-1 * var(--m) - var(--n) * var(--P));
+      width: 100cqw;
+      height: var(--H);
+      /* From the middle of the white at the top to the next tip: no gap and no overlap between two services. */
+      clip-path: polygon(
+        calc(var(--m) + (var(--n) - 0.5) * var(--P)) 0,
+        calc(var(--m) + (var(--n) + 0.5) * var(--P)) 0,
+        calc(var(--m) + (var(--n) + 1) * var(--P) - 6px) var(--L),
+        calc(var(--m) + (var(--n) + 1) * var(--P) - 6px) 100%,
+        calc(var(--m) + var(--n) * var(--P) - 6px) 100%,
+        calc(var(--m) + var(--n) * var(--P) - 6px) var(--L)
+      );
+    }
+    .wm-so[data-lit="1"] [data-f="1"],
+    .wm-so[data-lit="2"] [data-f="2"],
+    .wm-so[data-lit="3"] [data-f="3"] {
+      & :is(.wm-so__name, .wm-so__lead, .wm-so__more) {
+        translate: var(--D) 0;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wm-so__piece,
+    .wm-so__name,
+    .wm-so__lead,
+    .wm-so__more {
+      transition: none;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Not found: a W whose middle piece has dropped out of its place      */
+  /* ------------------------------------------------------------------ */
+  .wm-nf {
+    background: #fff;
+    overflow: clip;
+  }
+  .wm-nf__in {
+    /* Pixels per unit of the W. Below its feet the loose piece reaches 34.5 units further. */
+    --u: min(calc(100cqw / 240), calc((var(--H) - 14rem) / 202.5));
+    --H: max(calc(100svh - var(--nav)), 26rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(20px, 3.4svh, 36px);
+    min-height: var(--H);
+    margin-top: var(--nav);
+    padding: 16px 0 clamp(24px, 6svh, 64px);
+  }
+  /* First for a screen reader, below the W on the screen: the loose piece points at it. */
+  .wm-nf__h {
+    order: 1;
+    font-size: clamp(2.5rem, min(13.4cqw, 9svh), 5.5rem);
+    line-height: 1;
+    text-align: center;
+  }
+  .wm-nf__h span {
+    white-space: nowrap;
+  }
+  .wm-nf__w {
+    position: relative;
+    width: calc(240 * var(--u));
+    height: calc(168 * var(--u));
+    margin-bottom: calc(34.5 * var(--u));
+  }
+  .wm-nf__loose,
+  .wm-nf__way {
+    position: absolute;
+    inset: 0;
+  }
+  .wm-nf__loose {
+    background: var(--color-teal);
+    translate: 0 var(--drop);
+    /* Falls. */
+    transition: translate 0.5s linear(0, 0.05 18%, 0.19 36%, 0.42 54%, 0.75 72%, 1 83%, 0.985 90%, 1);
+    pointer-events: none;
+  }
+  .wm-nf__w[data-entering] .wm-nf__loose {
+    transition: none;
+  }
+  .wm-nf__w:not([data-entering]):has(.wm-nf__way:focus-visible) .wm-nf__loose {
+    translate: none;
+    transition: translate 0.8s var(--ease-wm-out);
+  }
+  .wm-nf__way {
+    background: var(--color-teal-deep);
+    color: #fff;
+    font-size: clamp(0.8125rem, calc(8.4 * var(--u)), 1.75rem);
+    font-weight: 460;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    text-decoration: none;
+    transition: background-color 0.35s ease;
+  }
+  .wm-nf__way:focus-visible {
+    background: var(--color-ink);
+  }
+  .wm-nf__label {
+    position: absolute;
+    translate: -50% -50%;
+  }
+  .wm-nf__way[data-f="1"] .wm-nf__label { left: 11.9%; top: 8.4%; }
+  .wm-nf__way[data-f="3"] .wm-nf__label { left: 88.1%; top: 8.4%; }
+  .wm-nf__way[data-f="4"] .wm-nf__label { left: 32.9%; top: 91.6%; }
+  .wm-nf__way[data-f="5"] .wm-nf__label { left: 67.1%; top: 91.6%; }
+  @media (hover: hover) {
+    .wm-nf__w:not([data-entering]):has(.wm-nf__way:hover) .wm-nf__loose {
+      translate: none;
+      transition: translate 0.8s var(--ease-wm-out);
+    }
+    .wm-nf__way:hover {
+      background: var(--color-ink);
+    }
+  }
+  @media (min-width: 640px) {
+    .wm-nf__in {
+      --u: min(calc(88cqw / 240), calc((var(--H) - 13rem) / 202.5));
+    }
+  }
+  @media (min-width: 640px) and (max-height: 559.98px) {
+    .wm-nf__in {
+      --u: calc((var(--H) - 7rem) / 202.5);
+      padding-bottom: 24px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wm-nf__loose {
+      transition: none !important;
+    }
+  }
+  /* <<< Services overview, and the page for unknown addresses */
+
+  /* >>> News and its articles */
+  /* ------------------------------------------------------------------ */
+  /* News                                                                */
+  /*                                                                     */
+  /* One cut. A single 1:3 line runs down each page, so it moves one     */
+  /* pixel sideways for every three that are scrolled. In the list it    */
+  /* passes between the photographs and the words; in an article it is   */
+  /* the edge of the page, which closes over the photograph.             */
+  /* ------------------------------------------------------------------ */
+
+  /* The underline runs through every line of a title in turn; the link covers its whole block. */
+  .wm-nw-link {
+    color: inherit;
+    text-decoration: none;
+    background: linear-gradient(var(--color-teal-deep), var(--color-teal-deep)) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.7s var(--ease-wm-out);
+  }
+  .wm-nw-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .wm-nw-link:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  /* ---------- A photograph on the cut ---------- */
+  /* --dx is how far the cut travels along it. --o opens it out of the cut (1 = open). */
+  .wm-nw-pic {
+    --o: 1;
+    position: relative;
+    overflow: hidden;
+    height: var(--ph);
+    background: var(--color-rule); /* pale: a dark ground shows as a hairline along the cut */
+    clip-path: polygon(
+      0 0,
+      calc(100% * var(--o)) 0,
+      calc(var(--dx) + 100% * var(--o)) 100%,
+      var(--dx) 100%
+    );
+  }
+  .wm-nw-pic[data-side="left"] {
+    clip-path: polygon(
+      calc(100% - var(--dx) - 100% * var(--o)) 0,
+      calc(100% - var(--dx)) 0,
+      100% 100%,
+      calc(100% - 100% * var(--o)) 100%
+    );
+  }
+  .wm-nw-pic__glide {
+    position: absolute;
+    inset: -7.5% -6%;
+  }
+  .wm-nw-pic__img {
+    transition: scale 0.9s var(--ease-wm-out);
+  }
+  /* What opens a page comes out of the cut too: the photograph to one side, the word to the other. */
+  @media (prefers-reduced-motion: no-preference) {
+    .wm-nw-pic[data-first],
+    .wm-nw-shot__hold {
+      animation: wm-nw-open 1.2s cubic-bezier(0.62, 0, 0.16, 1) both;
+    }
+    .wm-nw__h span {
+      animation: wm-nw-out 1.2s cubic-bezier(0.62, 0, 0.16, 1) both;
+    }
+  }
+  @keyframes wm-nw-open {
+    from { clip-path: polygon(0 0, 0 0, var(--dx) 100%, var(--dx) 100%); }
+  }
+  @keyframes wm-nw-out {
+    from { transform: translateX(110%); }
+  }
+  /* A page waits with its entrance until the passage opens on it. */
+  html.wm-covered :is(.wm-nw-pic[data-first], .wm-nw-shot__hold, .wm-nw__h span) {
+    animation-play-state: paused;
+  }
+
+  /* ---------- The list ---------- */
+  .wm-nw {
+    background: var(--color-gypsum);
+    overflow: clip;
+  }
+  .wm-nw__in {
+    --ph: 86cqw;
+    --dx: calc(var(--ph) / 3);
+    padding-top: calc(var(--nav) + 6px);
+  }
+  .wm-nw__h {
+    margin-left: -0.055em;
+    padding-inline: var(--m);
+    overflow: clip;
+    font-size: calc((100cqw - 2 * var(--m)) / 2.38);
+    line-height: 0.98;
+  }
+  .wm-nw__h span {
+    display: block;
+  }
+  .wm-nw__list {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wm-nw-row {
+    position: relative;
+  }
+  .wm-nw-row__say {
+    padding: 22px var(--m) 76px;
+  }
+  .wm-nw-row__title {
+    margin: 14px 0 0;
+    font-size: clamp(1.75rem, 7.7cqw, 2.25rem);
+    font-weight: 320;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.03em;
+    line-height: 1.07;
+    text-wrap: balance;
+  }
+  .wm-nw-row__text {
+    max-width: 44ch;
+    margin-top: 14px;
+  }
+  @media (hover: hover) {
+    .wm-nw-row:hover .wm-nw-link,
+    .wm-nw-next__in:hover .wm-nw-link,
+    .wm-nw-svc:hover .wm-nw-link {
+      background-size: 100% 1px;
+    }
+    .wm-nw-row:hover .wm-nw-pic__img,
+    .wm-nw-next__in:hover .wm-nw-pic__img {
+      scale: 1.04;
+    }
+    .wm-nw-next__in:hover .wm-more::after,
+    .wm-nw-svc:hover .wm-more::after {
+      transform: scaleX(1);
+    }
+    .wm-nw-next__in:hover .wm-row__arrow,
+    .wm-nw-svc:hover .wm-row__arrow {
+      translate: 4px 0;
+    }
+  }
+  @media (min-width: 640px) and (max-width: 1023.98px) {
+    .wm-nw__in {
+      --ph: min(54cqw, 76svh);
+    }
+    .wm-nw__h {
+      font-size: min(27cqw, 38svh);
+    }
+    .wm-nw-row__say {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      column-gap: calc(var(--g) * 2);
+      padding-bottom: 88px;
+    }
+    .wm-nw-row__say .wm-label {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1024px) {
+    .wm-nw__in {
+      --ph: 38cqw;
+      --seam: clamp(12px, 1.1cqw, 22px);
+      /* The cut at the top of the first photograph. */
+      --x0: 28.8cqw;
+      padding-top: var(--nav);
+    }
+    .wm-nw__h {
+      position: absolute;
+      z-index: 1;
+      top: calc(var(--nav) + 0.9cqw);
+      left: var(--m);
+      padding: 0;
+      /* Its own box ends on the cut, a finger's width before it. */
+      width: calc(var(--x0) + 3.4cqw - var(--m) - 0.8cqw);
+      height: 9.3cqw;
+      clip-path: polygon(0 0, calc(100% - 3.1cqw) 0, 100% 100%, 0 100%);
+      font-size: 10.9cqw;
+      line-height: 0.9;
+    }
+    .wm-nw__list {
+      display: grid;
+      gap: var(--seam);
+      margin: 0;
+    }
+    .wm-nw-row {
+      /* The cut at the top of this one: it has run on through the rows and seams above. */
+      --x: calc(var(--x0) + var(--i) * (var(--ph) + var(--seam)) / 3);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      height: var(--ph);
+    }
+    /* Both in one cell, not positioned, so that the link reaches over the photograph as well. */
+    .wm-nw-row > * {
+      grid-area: 1 / 1;
+    }
+    .wm-nw-row .wm-nw-pic {
+      margin-left: var(--x);
+    }
+    .wm-nw-row .wm-nw-pic[data-side="left"] {
+      width: calc(var(--x) + var(--dx));
+      margin-left: 0;
+    }
+    .wm-nw-row__say {
+      align-self: end;
+      width: calc(var(--x) + var(--dx) * 0.46 - var(--m) - 2cqw);
+      margin: 0 0 1.6cqw var(--m);
+      padding: 0;
+    }
+    .wm-nw-row__title {
+      max-width: 14em;
+      margin-top: 1.1cqw;
+      font-size: clamp(1.5rem, 2.6cqw, 3.5rem);
+      line-height: 1.06;
+    }
+    .wm-nw-row__text {
+      margin-top: 1.1cqw;
+      font-size: clamp(0.9375rem, 0.4cqw + 0.7rem, 1.25rem);
+      line-height: 1.55;
+    }
+    /* To the right of the cut the words stand against it, line by line. */
+    .wm-nw-row[data-side="left"] .wm-nw-row__say {
+      align-self: start;
+      width: auto;
+      margin: 0 var(--m) 0 calc(var(--x) + 2.2cqw);
+    }
+    .wm-nw-row[data-side="left"] .wm-nw-row__say::before {
+      content: "";
+      float: left;
+      width: var(--dx);
+      height: var(--ph);
+      shape-outside: polygon(0 0, 100% 100%, 0 100%);
+    }
+    .wm-nw-row[data-side="left"] .wm-label {
+      padding-top: 1.6cqw;
+    }
+    .wm-nw-row[data-side="left"] .wm-nw-row__title {
+      max-width: none;
+      text-wrap: wrap;
+    }
+  }
+
+  /* ---------- An article: the photograph and the page over it ---------- */
+  .wm-nw-art {
+    position: relative;
+    background: var(--color-gypsum);
+    overflow: clip;
+  }
+  .wm-nw-shot {
+    --ph: 43svh;
+    --dx: calc(var(--ph) / 3);
+    position: relative;
+    height: var(--ph);
+    margin-top: var(--nav);
+    overflow: clip;
+  }
+  .wm-nw-shot__hold {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-rule);
+    clip-path: polygon(0 0, 100% 0, calc(100% + var(--dx)) 100%, 0 100%);
+  }
+  .wm-nw-shot__img {
+    object-fit: cover;
+    object-position: var(--at);
+  }
+  /* A sheet of the page's own ground. Skewed, its right edge is the cut, however long the text. */
+  .wm-nw-shot__page {
+    position: absolute;
+    inset: 0 100% 0 auto;
+    width: 300%;
+    background: var(--color-gypsum);
+    translate: var(--shut, 0) 0;
+    transform: skewX(18.435deg);
+    transform-origin: 100% 0;
+  }
+
+  .wm-nw-art__in {
+    padding: 28px var(--m) 88px;
+  }
+  .wm-nw-art__cut {
+    display: none;
+  }
+  .wm-nw-art__h {
+    font-size: clamp(2.25rem, 10.4cqw, 4.5rem);
+    line-height: 1.01;
+    text-wrap: wrap;
+  }
+  .wm-nw-art__text {
+    max-width: 36em;
+    margin-top: 36px;
+    color: var(--color-graphite);
+    font-size: clamp(1.0625rem, 0.5cqw + 0.82rem, 1.5rem);
+    font-weight: 350;
+    line-height: 1.68;
+  }
+  .wm-nw-art__text > p {
+    margin: 1.35em 0 0;
+  }
+  .wm-nw-art__text > .wm-nw-art__lead {
+    margin-top: 0;
+    color: var(--color-ink);
+    font-size: 1.28em;
+    font-weight: 320;
+    letter-spacing: -0.014em;
+    line-height: 1.45;
+  }
+  .wm-nw-art__text > p + .wm-nw-art__lead {
+    margin-top: 1.5em;
+  }
+
+  /* Three points, three strokes along the cut: every line of them steps in by a third of its height. */
+  .wm-nw-pts {
+    --s: 1;
+    --lh: 184px;
+    margin: 56px 0 60px;
+    padding: 0;
+    list-style: none;
+  }
+  .wm-nw-pts li {
+    position: relative;
+    min-height: var(--lh);
+  }
+  .wm-nw-pts li::before {
+    content: "";
+    float: left;
+    width: calc(var(--lh) / 3 + 22px);
+    height: var(--lh);
+    shape-outside: polygon(0 0, 22px 0, 100% 100%, 0 100%);
+  }
+  .wm-nw-pts li::after {
+    content: "";
+    position: absolute;
+    top: 0.35em;
+    left: 0;
+    width: 3px;
+    height: calc(var(--lh) - 0.35em - 14px);
+    background: var(--color-teal);
+    clip-path: inset(0 0 calc(100% * (1 - var(--s))));
+    transform: skewX(18.435deg);
+    transform-origin: 0 0;
+  }
+  .wm-nw-pts h2 {
+    color: var(--color-ink);
+    font-size: 1.5rem;
+    font-weight: 320;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.026em;
+    line-height: 1.12;
+  }
+  .wm-nw-pts p {
+    margin: 8px 0 0;
+    line-height: 1.55;
+  }
+
+  .wm-nw-svc {
+    position: relative;
+    max-width: 36rem;
+    margin-top: 72px;
+  }
+  .wm-nw-svc__h {
+    margin: 14px 0 0;
+    font-size: clamp(1.75rem, 3.6cqw, 4.75rem);
+    font-weight: 320;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+  }
+  .wm-nw-svc .wm-text {
+    margin-top: 12px;
+  }
+
+  /* Phones on their side: the photograph gives way to the title. */
+  @media (max-width: 1023.98px) and (max-height: 559.98px) {
+    .wm-nw-shot {
+      --ph: 30svh;
+    }
+    .wm-nw-art__h {
+      font-size: 3.25rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .wm-nw-shot {
+      --ph: calc(100svh - var(--nav));
+      position: absolute;
+      top: var(--nav);
+      right: 0;
+      bottom: 0;
+      left: 48%;
+      height: auto;
+      margin: 0;
+    }
+    .wm-nw-shot__hold {
+      position: sticky;
+      top: var(--nav);
+      inset-inline: 0;
+      height: var(--ph);
+    }
+    .wm-nw-shot__img {
+      object-position: var(--at-tall);
+    }
+    .wm-nw-art__in {
+      --x0: 48cqw;
+      --down: clamp(20px, 2.6cqw, 56px);
+      /* The page is as long as the cut needs to cross the photograph. */
+      min-height: calc(var(--nav) + 3 * (100cqw - var(--x0)));
+      padding: calc(var(--nav) + var(--down)) var(--m) 9cqw;
+    }
+    .wm-nw-art__cut {
+      --w: calc(100cqw - var(--m) - var(--x0) - var(--down) / 3 + 2.2cqw);
+      display: block;
+      float: right;
+      width: var(--w);
+      height: calc(3 * var(--w));
+      shape-outside: polygon(0 0, 100% 0, 100% 100%);
+    }
+    .wm-nw-art__h {
+      margin-left: -0.05em;
+      font-size: clamp(3rem, 5.3cqw, 7.5rem);
+      line-height: 0.99;
+    }
+    .wm-nw-art__text,
+    .wm-nw-svc {
+      margin-left: 7.6cqw;
+    }
+    .wm-nw-svc {
+      margin-top: 6.4cqw;
+    }
+    .wm-nw-art__text {
+      max-width: 34em;
+      margin-top: 3.6cqw;
+    }
+    .wm-nw-pts {
+      --lh: clamp(148px, 13.4cqw, 260px);
+      margin-block: 5.6cqw 5cqw;
+    }
+    /* One stroke now: each point goes on where the last one stopped. */
+    .wm-nw-pts li:nth-child(2) {
+      margin-left: calc(var(--lh) / 3);
+    }
+    .wm-nw-pts li:nth-child(3) {
+      margin-left: calc(var(--lh) / 1.5);
+    }
+    .wm-nw-pts h2 {
+      font-size: clamp(1.625rem, 2.8cqw, 3.5rem);
+    }
+  }
+
+  /* ---------- The next article ---------- */
+  .wm-nw-next {
+    background: var(--color-gypsum);
+  }
+  .wm-nw-next__in {
+    --ph: min(92cqw, 58svh);
+    --dx: calc(var(--ph) / 3);
+  }
+  .wm-nw-next__say {
+    padding: 24px var(--m) 72px;
+  }
+  /* On the line of "Read article", at the other margin. */
+  .wm-nw-next__all {
+    position: absolute;
+    z-index: 2;
+    right: var(--m);
+    bottom: 72px;
+  }
+  .wm-nw-next__h {
+    margin-top: 16px;
+    font-size: clamp(2rem, 9cqw, 3.5rem);
+    text-wrap: wrap;
+  }
+  @media (min-width: 1024px) {
+    .wm-nw-next__in {
+      --ph: 42cqw;
+      --x: 46cqw;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .wm-nw-next__in > :not(.wm-nw-next__all) {
+      grid-area: 1 / 1;
+    }
+    .wm-nw-next .wm-nw-pic {
+      width: calc(var(--x) + var(--dx));
+    }
+    .wm-nw-next__say {
+      margin: 0 var(--m) 0 calc(var(--x) + 2.2cqw);
+      padding: 0;
+    }
+    .wm-nw-next__all {
+      bottom: 1.8cqw;
+    }
+    .wm-nw-next__say::before {
+      content: "";
+      float: left;
+      width: var(--dx);
+      height: var(--ph);
+      shape-outside: polygon(0 0, 100% 100%, 0 100%);
+    }
+    .wm-nw-next__say .wm-label {
+      padding-top: 1.6cqw;
+    }
+    .wm-nw-next__h {
+      /* So wide that the four titles break by sense against the cut. */
+      max-width: 10.6em;
+      margin-top: 1.4cqw;
+      font-size: clamp(2.25rem, 4.2cqw, 6rem);
+    }
+  }
+  /* <<< News and its articles */
+
+  /* >>> Contact */
+  /* ------------------------------------------------------------------ */
+  /* Contact                                                             */
+  /*                                                                     */
+  /* Abu Dhabi at night, and in front of it the closed W: three fields   */
+  /* and a button, one below the other between two lines of 1:3. The     */
+  /* button is the foot; once the message is handed over it grows up     */
+  /* between the same two lines and is the whole keystone.               */
+  /* ------------------------------------------------------------------ */
+  html.wm-covered .wm-ct * {
+    animation-play-state: paused;
+  }
+
+  .wm-ct {
+    --on: #fff;
+    --on-2: #dbe7e6;
+    --night: #08282b;
+    background: var(--night);
+    overflow: clip;
+  }
+  .wm-ct__in {
+    /* The stones: how high each is, the channel between them, and how far the shoulders of the keystone
+       lie outside the window. */
+    --ch: 6px;
+    --line: 5.25rem;
+    --write: 11.5rem;
+    --send: 6rem;
+    --out: calc((2 * var(--line) + var(--write) + 2 * var(--ch)) / 3 - 14px);
+    /* What is written stands in one column, as wide as the stones leave it. */
+    --in: var(--m);
+    /* From the foot of the section up to the shore in the photograph, and the photograph's height. */
+    --shore: 7.25rem;
+    --photo: 57rem;
+    --view: calc(50cqw + 4.5rem - var(--photo) * 0.786);
+    display: grid;
+    align-content: space-between;
+    min-height: 100svh;
+    padding: calc(var(--nav) + clamp(16px, 3svh, 28px)) 0 28px;
+  }
+
+  /* ---------- The view: its shore stays where the keystone stands ---------- */
+  .wm-ct-view {
+    position: absolute;
+    left: clamp(100cqw - var(--photo) * 1.5547, var(--view), 0px);
+    bottom: calc(var(--shore) - var(--photo) * 0.173);
+    height: var(--photo);
+    aspect-ratio: 2800 / 1801;
+  }
+  .wm-ct-view img {
+    filter: contrast(1.05) saturate(0.86);
+  }
+  /* The sky begins quietly behind the words, and the water ends in the bronze of the footer. */
+  .wm-ct__in::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(to top, var(--color-bronze), rgb(42 33 27 / 0) calc(var(--shore) * 0.9)),
+      var(--scrim, none),
+      linear-gradient(var(--night) max(0px, 100% - var(--shore) - var(--photo) * 0.827 + 1px), rgb(8 40 43 / 0) 52%);
+  }
+  .wm-ct__in > :not(.wm-ct-view) {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ---------- The words ---------- */
+  .wm-ct-head,
+  .wm-ct-where {
+    padding-inline: var(--m);
+  }
+  .wm-ct-h {
+    margin-left: -0.05em;
+    font-size: calc((100cqw - 2 * var(--m)) / 5.6);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .wm-ct-h > span {
+    display: inline-block;
+    overflow: clip;
+    overflow-clip-margin: 0.05em;
+  }
+  .wm-ct-h > span > span {
+    display: inline-block;
+  }
+  .wm-ct-head .wm-text {
+    max-width: 34ch;
+    margin-top: 12px;
+  }
+  .wm-ct-where {
+    display: grid;
+    justify-items: start;
+    gap: 2px;
+    margin: 24px 0 0;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  .wm-ct-where .wm-uline::after {
+    background: var(--color-teal);
+  }
+  .wm-ct :focus-visible {
+    outline-color: #fff;
+  }
+
+  /* ---------- The stones ---------- */
+  .wm-ct-form {
+    position: relative;
+    width: var(--w, 100%);
+    margin-top: 11rem;
+  }
+  .wm-ct-stones {
+    display: grid;
+    gap: var(--ch);
+  }
+  .wm-ct-stone {
+    /* --t is where the stone begins, --h how high it is: the two lines cut it at --a above and --b below. */
+    --a: max(0px, var(--t) / 3 - var(--out));
+    --b: max(0px, (var(--t) + var(--h)) / 3 - var(--out));
+    --e: clamp(0px, 3 * var(--out) - var(--t), var(--h));
+    position: relative;
+    isolation: isolate;
+    height: var(--h);
+    padding: 14px var(--in) 0;
+  }
+  .wm-ct-stone--name {
+    --t: 0px;
+    --h: var(--line);
+  }
+  .wm-ct-stone--email {
+    --t: calc(var(--line) + var(--ch));
+    --h: var(--line);
+  }
+  .wm-ct-stone--message {
+    --t: calc(2 * var(--line) + 2 * var(--ch));
+    --h: var(--write);
+  }
+  .wm-ct-stone--send {
+    --t: calc(2 * var(--line) + var(--write) + 3 * var(--ch));
+    --h: var(--send);
+  }
+  .wm-ct-stone::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(var(--color-teal) 0 0) no-repeat 0 0 / 0 4px #edf2f1;
+    clip-path: polygon(
+      var(--a) 0, calc(100% - var(--a)) 0, calc(100% - var(--a)) var(--e),
+      calc(100% - var(--b)) 100%, var(--b) 100%, var(--a) var(--e)
+    );
+    transition: background-size 0.7s var(--ease-wm-out), background-color 0.3s ease;
+  }
+  /* The stone being written on is lit, and a line runs along its top. */
+  .wm-ct-stone:focus-within::before {
+    background-color: #fff;
+    background-size: 100% 4px;
+  }
+  .wm-ct-stone[data-state="wrong"]::before {
+    background-color: #fff;
+  }
+
+  .wm-ct-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 24px;
+  }
+  .wm-ct-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12px;
+  }
+  /* The whole stone takes the pointer. */
+  .wm-ct-label::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .wm-ct-label svg {
+    width: 8px;
+    height: 12px;
+    color: #a3b4b1;
+    overflow: visible;
+    transition: color 0.3s ease;
+  }
+  .wm-ct-stone[data-state="right"] .wm-ct-label svg {
+    color: var(--color-teal);
+  }
+  .wm-ct-stone[data-state="wrong"] .wm-ct-label svg {
+    color: var(--color-bronze);
+  }
+  .wm-ct-note:not(:empty) {
+    margin: 0;
+    padding: 4px 16px 5px 11px;
+    background: var(--color-bronze);
+    color: #fff;
+    font-size: clamp(0.75rem, 3.9cqw, 0.875rem);
+    font-weight: 420;
+    line-height: 1.2;
+    white-space: nowrap;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+  }
+
+  .wm-ct-in {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--color-ink);
+    caret-color: var(--color-teal);
+    font-family: inherit;
+    font-size: 1.3125rem;
+    font-weight: 360;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    /* The lit stone shows the focus; the outline is left to forced colours. */
+    outline: 2px solid transparent !important;
+    appearance: none;
+  }
+  .wm-ct-stone--name .wm-ct-in {
+    /* A link to the form shows all of it where it fits, and otherwise begins with this stone. */
+    scroll-margin-top: 56px;
+  }
+  .wm-ct-stone--message .wm-ct-in {
+    height: calc(var(--h) - 48px);
+    margin-top: 4px;
+    font-size: 1.125rem;
+    letter-spacing: -0.005em;
+    line-height: 1.5;
+    resize: none;
+    scrollbar-width: thin;
+    scrollbar-color: #a3b4b1 transparent;
+  }
+  /* Whole lines only, so that a long message is never cut through the middle of one. */
+  @supports (height: round(down, 9px, 1lh)) {
+    .wm-ct-stone--message .wm-ct-in {
+      height: round(down, var(--h) - 48px, 1lh);
+    }
+  }
+  /* Browsers paint a field they have filled in; keep it part of its stone. */
+  .wm-ct-in:autofill {
+    -webkit-text-fill-color: var(--color-ink);
+    transition: background-color 1e6s;
+  }
+
+  /* ---------- The foot is the button ---------- */
+  .wm-ct-stone--send {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    padding: 0 var(--b);
+    color: #fff;
+    text-align: center;
+    transition: color 0.35s ease;
+  }
+  .wm-ct-stone--send::before,
+  .wm-ct-stone--send:focus-within::before {
+    background: linear-gradient(#fff 0 0) no-repeat 0 0 / 0 100% var(--color-teal-deep);
+  }
+  .wm-ct-send {
+    padding: 0;
+    font-size: 1.75rem;
+    font-weight: 380;
+    font-variation-settings: "SHRP" 100;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wm-ct-send svg {
+    display: inline-block;
+    margin-left: 0.45em;
+    vertical-align: 0;
+  }
+  .wm-ct-send::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .wm-ct-send:focus-visible {
+    outline-color: var(--color-teal-deep);
+    outline-offset: 6px;
+  }
+  .wm-ct-stone--send:is(:has(.wm-ct-send:focus-visible), :active) {
+    color: var(--color-ink);
+    &::before {
+      background-size: 100% 100%;
+    }
+  }
+  @media (hover: hover) {
+    .wm-ct-stone:hover::before {
+      background-color: #fff;
+    }
+    .wm-ct-stone--send:hover {
+      color: var(--color-ink);
+      &::before {
+        background-color: var(--color-teal-deep);
+        background-size: 100% 100%;
+      }
+    }
+    .wm-ct-stone--send:hover .wm-row__arrow {
+      translate: 4px 0;
+    }
+  }
+  .wm-ct-send__note {
+    margin: 4px 0 0;
+    font-size: 0.8125rem;
+    font-weight: 380;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  /* ---------- Handed over: the foot grows up between its two lines ---------- */
+  .wm-ct-ready {
+    --all: calc(2 * var(--line) + var(--write) + var(--send) + 3 * var(--ch));
+    --a: max(0px, (var(--all) - var(--send)) / 3 - var(--out));
+    --b: calc(var(--all) / 3 - var(--out));
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 0 max(var(--m), calc(var(--all) / 5 - var(--out))) calc(var(--send) * 0.7);
+    text-align: center;
+    visibility: hidden;
+    transition: visibility 0s 0.9s;
+  }
+  .wm-ct-ready::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-teal-deep);
+    clip-path: polygon(
+      var(--a) calc(100% - var(--send)), calc(100% - var(--a)) calc(100% - var(--send)),
+      calc(100% - var(--a)) calc(100% - var(--send)), calc(100% - var(--b)) 100%,
+      var(--b) 100%, var(--a) calc(100% - var(--send))
+    );
+    transition: clip-path 0.9s var(--ease-wm-in-out);
+  }
+  .wm-ct-ready > * {
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .wm-ct-ready__h {
+    font-size: clamp(1.75rem, 2.7cqw, 3rem);
+    font-weight: 320;
+  }
+  .wm-ct-ready__text {
+    margin: 0 0 8px;
+    max-width: 42ch;
+    font-size: clamp(1rem, 0.35cqw + 0.72rem, 1.25rem);
+    font-weight: 380;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .wm-ct-ready__text a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .wm-ct-ready .wm-btn {
+    flex: none;
+    min-width: 11rem;
+  }
+  .wm-ct-ready .wm-copy {
+    color: #fff;
+    font-size: 1rem;
+    text-decoration-color: rgb(255 255 255 / 0.5);
+  }
+  .wm-ct-form[data-handed] {
+    & .wm-ct-ready {
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    & .wm-ct-ready::before {
+      clip-path: polygon(
+        0 0, 100% 0, 100% min(3 * var(--out), 100%), calc(100% - var(--b)) 100%,
+        var(--b) 100%, 0 min(3 * var(--out), 100%)
+      );
+    }
+    & .wm-ct-ready > * {
+      opacity: 1;
+      transition: opacity 0.5s ease 0.65s;
+    }
+  }
+
+  /* ---------- Tablets: the shoulders of the keystone touch the edges ---------- */
+  @media (min-width: 640px) {
+    .wm-ct__in {
+      --ch: 8px;
+      --line: 5.5rem;
+      --write: 12.5rem;
+      --send: 6.75rem;
+      --out: 0px;
+      --in: calc((2 * var(--line) + var(--write) + 2 * var(--ch)) / 3 + 16px);
+      --photo: calc((100svh - var(--shore) - 21rem) / 0.644);
+      --view: calc(50cqw - var(--photo) * 0.786);
+    }
+    .wm-ct-form {
+      margin-top: 5rem;
+    }
+    .wm-ct-stone {
+      padding-top: 16px;
+    }
+    .wm-ct-in {
+      font-size: 1.5rem;
+    }
+    .wm-ct-stone--message .wm-ct-in {
+      font-size: 1.25rem;
+    }
+  }
+
+  /* ---------- Desktop, and a phone on its side: the words, the city, the keystone ---------- */
+  @media (min-width: 1024px), (min-width: 780px) and (max-height: 560px) {
+    .wm-ct__in {
+      /* The mark's own proportions, 240 to 168. */
+      --w: max(37rem, min(52cqw, 82svh));
+      --k: calc(var(--w) * 0.7);
+      --ch: calc(var(--k) * 0.015);
+      --line: calc(var(--k) * 0.16);
+      --send: calc(var(--k) * 0.2);
+      --write: calc(var(--k) * 0.435);
+      --shore: max(5rem, 12.5svh);
+      --photo: max(116.5svh, 44rem, 64.4cqw);
+      --view: calc(100cqw - var(--m) - var(--w) - var(--photo) * 0.84);
+      --scrim: linear-gradient(to right, rgb(8 40 43 / 0.5), rgb(8 40 43 / 0) 34%);
+      grid-template: 1fr auto / minmax(0, 1fr) auto;
+      padding-inline: var(--m);
+      padding-top: calc(var(--nav) + clamp(20px, 5svh, 56px));
+    }
+    .wm-ct-head,
+    .wm-ct-where {
+      padding-inline: 0;
+    }
+    .wm-ct-h {
+      font-size: min(8.4cqw, 15svh);
+      line-height: 0.92;
+    }
+    .wm-ct-h > span {
+      display: block;
+      width: max-content;
+    }
+    .wm-ct-h > span + span {
+      padding-left: 0.035em; /* the T hangs further out than the G */
+    }
+    .wm-ct-send__note {
+      font-size: 0.875rem;
+    }
+    .wm-ct-head .wm-text {
+      max-width: 19em;
+      margin-top: clamp(16px, 3svh, 28px);
+    }
+    .wm-ct-form {
+      /* It stands on the shore. */
+      grid-area: 1 / 2 / 3 / 3;
+      align-self: end;
+      margin: 0 0 calc(var(--shore) - 28px);
+    }
+    .wm-ct-where {
+      align-self: end;
+      margin-top: 0;
+    }
+  }
+  @media (min-width: 1024px) {
+    .wm-ct-stone--name .wm-ct-in {
+      scroll-margin-top: 100svh;
+    }
+  }
+
+  /* ---------- The bar lies on the night sky ---------- */
+  .wm-header:not([data-menu-open])[data-tone="night"] {
+    & .wm-logo__tag {
+      color: var(--color-rule);
+    }
+    & .wm-logo__m {
+      fill: #fff;
+    }
+    & .wm-logo__word,
+    & .wm-navlink,
+    & .wm-toggle,
+    & .wm-nav__ind,
+    & .wm-toggle__glyph {
+      color: #fff;
+    }
+    & .wm-btn--hdr:not(:hover, :focus-visible) {
+      color: var(--color-ink);
+    }
+    & .wm-btn--hdr::before {
+      background: var(--color-gypsum);
+    }
+    & :is(a, button):focus-visible {
+      outline-color: #fff;
+    }
+  }
+  .wm-header.is-stuck:not([data-menu-open])[data-tone="night"] .wm-navrow {
+    background: #08282b;
+    border-bottom-color: rgb(255 255 255 / 0.16);
+  }
+
+  /* ---------- Entrance: the stones slide home, each along its own line ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .wm-ct-h > span > span {
+      animation: wm-ct-rise 1.1s 0.15s var(--ease-wm-out) backwards;
+    }
+    .wm-ct-h > span + span > span {
+      animation-delay: 0.24s;
+    }
+    .wm-ct-stone {
+      animation: wm-ct-lay 1.25s var(--ease-wm-out) backwards;
+    }
+    .wm-ct-stone--name { animation-delay: 0.2s; }
+    .wm-ct-stone--email { animation-delay: 0.28s; }
+    .wm-ct-stone--message { animation-delay: 0.36s; }
+    .wm-ct-stone--send { animation-delay: 0.44s; }
+  }
+  @keyframes wm-ct-rise {
+    from { transform: translateY(105%); }
+  }
+  @keyframes wm-ct-lay {
+    from { transform: translateX(100cqw); }
+  }
+  /* <<< Contact */
 }

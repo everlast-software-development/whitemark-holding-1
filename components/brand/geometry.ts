@@ -18,39 +18,43 @@ type Pt = readonly [number, number];
 
 export interface Facet {
   id: FacetId;
+  /** The facet as drawn in the logo. */
   points: readonly Pt[];
-  /** Intro seed: same point count as `points`, collapsed. */
+  /**
+   * The same outline with repeated vertices, so every facet has MORPH_POINTS
+   * points and its clip-path can morph into `seed` and `merged`.
+   */
+  rest: readonly Pt[];
+  /** Intro seed: the facet collapsed to a point or an edge. */
   seed: readonly Pt[];
+  /**
+   * The facet once the white M has closed. Each inner edge slides parallel to
+   * itself, along its own 1:3 slope, to the centre line of its channel; the
+   * outer edges stay put. The five pieces then tile the W's own outline, the
+   * keystone (0,0) (240,0) (184,168) (56,168). Seams are drawn 0.4 units wide
+   * of true, so a later facet covers its neighbour and no hairline shows.
+   */
+  merged: readonly Pt[];
   kicker: string;
   label: string;
-  /** Scroll "explode" vector in % of the W box. */
-  vector: readonly [number, number];
-  /** Pointer parallax depth multiplier. */
-  depth: number;
-  /** Outward unit normal from the mark centre. */
-  normal: readonly [number, number];
   /** viewBox that crops this single facet as a glyph. */
   glyph: string;
   row: "top" | "base";
   /** Service link this facet stands for (top row only). */
   href?: string;
-  /**
-   * Edges that carry the teal frame, as one unbroken run in drawing order.
-   * Edge i runs from points[i] to points[i+1]. Leave out to frame every edge.
-   */
-  frame?: readonly number[];
 }
+
+export const MORPH_POINTS = 5;
 
 export const FACETS: readonly Facet[] = [
   {
     id: 1,
     points: [[0, 0], [50.5, 0], [55, 13.5], [29.75, 89.25]],
-    seed: [[50.5, 0], [50.5, 0], [55, 13.5], [29.75, 89.25]],
+    rest: [[0, 0], [50.5, 0], [55, 13.5], [29.75, 89.25], [29.75, 89.25]],
+    seed: [[50.5, 0], [50.5, 0], [55, 13.5], [29.75, 89.25], [29.75, 89.25]],
+    merged: [[0, 0], [68.9, 0], [74.775, 17.625], [40.325, 120.975], [40.325, 120.975]],
     kicker: "Service",
     label: "Business Consultancy",
-    vector: [-3, -6],
-    depth: 0.9,
-    normal: [-0.825, -0.565],
     glyph: "0 0 55 89.25",
     row: "top",
     href: "/services/business-consultancy",
@@ -58,26 +62,23 @@ export const FACETS: readonly Facet[] = [
   {
     id: 2,
     points: [[87, 0], [153, 0], [120, 99]],
-    seed: [[120, 99], [120, 99], [120, 99]],
+    rest: [[87, 0], [153, 0], [120, 99], [120, 99], [120, 99]],
+    seed: [[120, 99], [120, 99], [120, 99], [120, 99], [120, 99]],
+    merged: [[68.1, 0], [171.9, 0], [120, 155.7], [120, 155.7], [120, 155.7]],
     kicker: "Service",
     label: "Healthcare Management",
-    vector: [0, -8],
-    depth: 0.6,
-    normal: [0, -1],
     glyph: "87 0 66 99",
     row: "top",
     href: "/services/healthcare-management",
-    frame: [0], // top edge only
   },
   {
     id: 3,
     points: [[189.5, 0], [240, 0], [210.25, 89.25], [185, 13.5]],
-    seed: [[189.5, 0], [189.5, 0], [210.25, 89.25], [185, 13.5]],
+    rest: [[189.5, 0], [240, 0], [210.25, 89.25], [210.25, 89.25], [185, 13.5]],
+    seed: [[189.5, 0], [189.5, 0], [210.25, 89.25], [210.25, 89.25], [185, 13.5]],
+    merged: [[171.1, 0], [240, 0], [199.675, 120.975], [199.675, 120.975], [165.225, 17.625]],
     kicker: "Service",
     label: "General Trading",
-    vector: [3, -6],
-    depth: 0.9,
-    normal: [0.825, -0.565],
     glyph: "185 0 55 89.25",
     row: "top",
     href: "/services/general-trading",
@@ -85,100 +86,37 @@ export const FACETS: readonly Facet[] = [
   {
     id: 4,
     points: [[75.5, 76.5], [106, 168], [56, 168], [50.5, 151.5]],
-    seed: [[75.5, 76.5], [75.5, 76.5], [75.5, 76.5], [75.5, 76.5]],
+    rest: [[75.5, 76.5], [106, 168], [106, 168], [56, 168], [50.5, 151.5]],
+    seed: [[75.5, 76.5], [75.5, 76.5], [75.5, 76.5], [75.5, 76.5], [75.5, 76.5]],
+    merged: [[74.375, 16.425], [120.4, 154.5], [120.4, 168], [56, 168], [39.925, 119.775]],
     kicker: "Headquarters",
     label: "Abu Dhabi, UAE",
-    vector: [-2.5, 3],
-    depth: 1.2,
-    normal: [-0.652, 0.758],
     glyph: "50.5 76.5 55.5 91.5",
     row: "base",
-    frame: [1, 2, 3], // bottom, corner cut, left side
   },
   {
     id: 5,
     points: [[164.5, 76.5], [189.5, 151.5], [184, 168], [134, 168]],
-    seed: [[164.5, 76.5], [164.5, 76.5], [164.5, 76.5], [164.5, 76.5]],
+    rest: [[164.5, 76.5], [189.5, 151.5], [184, 168], [134, 168], [134, 168]],
+    seed: [[164.5, 76.5], [164.5, 76.5], [164.5, 76.5], [164.5, 76.5], [164.5, 76.5]],
+    merged: [[165.625, 16.425], [200.075, 119.775], [184, 168], [119.6, 168], [119.6, 154.5]],
     kicker: "Network",
     label: "International markets",
-    vector: [2.5, 3],
-    depth: 1.2,
-    normal: [0.652, 0.758],
     glyph: "134 76.5 55.5 91.5",
     row: "base",
-    frame: [0, 1, 2], // right side, corner cut, bottom
   },
+];
+
+/** The white M: the space between the five facets, as one outline. */
+export const WHITE_M: readonly Pt[] = [
+  [50.5, 0], [87, 0], [120, 99], [153, 0], [189.5, 0], [185, 13.5], [210.25, 89.25], [189.5, 151.5],
+  [164.5, 76.5], [134, 168], [106, 168], [75.5, 76.5], [50.5, 151.5], [29.75, 89.25], [55, 13.5],
 ];
 
 export const SERVICE_FACETS = FACETS.filter((f) => f.row === "top");
 
 /** Reveal order used by every staggered facet animation. */
 export const FACET_ORDER: readonly FacetId[] = [4, 5, 2, 1, 3];
-
-/** Each edge i (points[i] → points[i+1]) moved by `d`: inward when d > 0, outward when d < 0. */
-function offsetEdges(points: readonly Pt[], d: number) {
-  const n = points.length;
-  let area2 = 0;
-  for (let i = 0; i < n; i++) {
-    const [x0, y0] = points[i];
-    const [x1, y1] = points[(i + 1) % n];
-    area2 += x0 * y1 - x1 * y0;
-  }
-  const sign = area2 > 0 ? 1 : -1;
-  return points.map((a, i) => {
-    const b = points[(i + 1) % n];
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const dx = (b[0] - a[0]) / len;
-    const dy = (b[1] - a[1]) / len;
-    const nx = -dy * sign * d;
-    const ny = dx * sign * d;
-    return { px: a[0] + nx, py: a[1] + ny, dx, dy, nx, ny, len };
-  });
-}
-
-/**
- * Shrink a polygon by `d` (viewBox units), or grow it when `d` is negative:
- * every edge moves by `d` and each vertex becomes the meeting point of its
- * two moved edges.
- */
-export function insetPolygon(points: readonly Pt[], d: number): Pt[] {
-  const n = points.length;
-  const edges = offsetEdges(points, d);
-  return points.map((p, i) => {
-    const e1 = edges[(i - 1 + n) % n];
-    const e2 = edges[i];
-    const cross = e1.dx * e2.dy - e1.dy * e2.dx;
-    if (Math.abs(cross) < 1e-9) return [round(p[0] + e2.nx), round(p[1] + e2.ny)] as const;
-    const t = ((e2.px - e1.px) * e2.dy - (e2.py - e1.py) * e2.dx) / cross;
-    return [round(e1.px + e1.dx * t), round(e1.py + e1.dy * t)] as const;
-  });
-}
-const round = (v: number) => Math.round(v * 100) / 100;
-
-/** Gap between a facet's photograph and its teal frame, in viewBox units. */
-export const FRAME_GAP = 1.8;
-/**
- * SVG path for a facet's teal frame: its framed edges pushed out by
- * FRAME_GAP. A full frame closes with mitred corners; a partial one is an
- * open line whose ends stop square with the photograph's corners.
- */
-export function facetFramePath(f: Facet): string {
-  const n = f.points.length;
-  const run = f.frame ?? f.points.map((_, i) => i);
-  const corners = insetPolygon(f.points, -FRAME_GAP);
-  const fmt = (p: Pt) => `${p[0]},${p[1]}`;
-  if (run.length === n) return `M${corners.map(fmt).join(" L")} Z`;
-  const edges = offsetEdges(f.points, -FRAME_GAP);
-  const first = edges[run[0]];
-  const last = edges[run[run.length - 1]];
-  const line: Pt[] = [
-    [round(first.px), round(first.py)],
-    // Vertex e is where edge e-1 meets edge e.
-    ...run.slice(1).map((e) => corners[e]),
-    [round(last.px + last.dx * last.len), round(last.py + last.dy * last.len)],
-  ];
-  return `M${line.map(fmt).join(" L")}`;
-}
 
 const pct = (n: number) => `${+n.toFixed(3)}%`;
 
@@ -189,20 +127,66 @@ export const toClip = (pts: readonly Pt[]) =>
 
 export const facetById = (id: FacetId) => FACETS.find((f) => f.id === id)!;
 
-/**
- * A facet's bounding box as CSS percentages of the W box, padded on every side
- * (as a fraction of the facet's own size) so the image can pan and scale freely.
- */
-export const facetBox = (f: Facet, pad = 0.16) => {
-  const xs = f.points.map((p) => p[0]);
-  const ys = f.points.map((p) => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs);
-  const y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const w = x1 - x0, h = y1 - y0;
+/** Bounding box of `pts` in viewBox units, padded on every side as a fraction of its own size. */
+const paddedBox = (pts: readonly Pt[], pad: number) => {
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+  return { x: x0 - w * pad, y: y0 - h * pad, w: w * (1 + 2 * pad), h: h * (1 + 2 * pad) };
+};
+
+/** The box each photograph fills: its facet plus room to pan and scale. */
+const REST_PAD = 0.16;
+/** How far the photograph has to overshoot the merged piece. */
+const MERGED_PAD = 0.04;
+
+export const facetBox = (f: Facet) => {
+  const b = paddedBox(f.points, REST_PAD);
   return {
-    left: pct(((x0 - w * pad) / VB_W) * 100),
-    top: pct(((y0 - h * pad) / VB_H) * 100),
-    width: pct(((w * (1 + 2 * pad)) / VB_W) * 100),
-    height: pct(((h * (1 + 2 * pad)) / VB_H) * 100),
+    left: pct((b.x / VB_W) * 100),
+    top: pct((b.y / VB_H) * 100),
+    width: pct((b.w / VB_W) * 100),
+    height: pct((b.h / VB_H) * 100),
   };
+};
+
+/*
+ * Rest → merged, driven by one inherited custom property: `--mg` goes from 0
+ * (the W) to 1 (the M closed). CSS does the interpolation, so the values stay
+ * right through every resize and scroll code only ever writes `--mg`.
+ */
+const r3 = (n: number) => +n.toFixed(3);
+const mix = (a: number, b: number) =>
+  Math.abs(b - a) < 1e-6 ? `${r3(a)}%` : `calc(${r3(a)}% + ${r3(b - a)}% * var(--mg, 0))`;
+
+/** The facet's outline. */
+export const morphClip = (f: Facet) =>
+  `polygon(${f.rest
+    .map(([x, y], i) => {
+      const [mx, my] = f.merged[i];
+      return `${mix((x / VB_W) * 100, (mx / VB_W) * 100)} ${mix((y / VB_H) * 100, (my / VB_H) * 100)}`;
+    })
+    .join(", ")})`;
+
+/** The photograph's box at rest, the box it has to cover once merged, and how much it grows to do so. */
+const mergedPhoto = (f: Facet) => {
+  const a = paddedBox(f.points, REST_PAD);
+  const b = paddedBox(f.merged, MERGED_PAD);
+  return { a, b, grow: Math.max(b.w / a.w, b.h / a.h) - 1 };
+};
+
+/** Moves the facet's photograph (sized by `facetBox`) so it covers the merged piece. */
+export const morphPhoto = (f: Facet) => {
+  const { a, b, grow } = mergedPhoto(f);
+  const dx = ((b.x + b.w / 2 - (a.x + a.w / 2)) / a.w) * 100;
+  const dy = ((b.y + b.h / 2 - (a.y + a.h / 2)) / a.h) * 100;
+  return `translate(calc(${r3(dx)}% * var(--mg, 0)), calc(${r3(dy)}% * var(--mg, 0))) scale(calc(1 + ${r3(grow)} * var(--mg, 0)))`;
+};
+
+/** Where that photograph ends up once merged, in viewBox units. */
+export const mergedPhotoBox = (f: Facet) => {
+  const { a, b, grow } = mergedPhoto(f);
+  const w = a.w * (1 + grow), h = a.h * (1 + grow);
+  return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h };
 };

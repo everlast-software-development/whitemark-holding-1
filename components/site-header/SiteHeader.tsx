@@ -1,18 +1,16 @@
-﻿"use client";
+"use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { FacetGlyph, WMark } from "@/components/brand/WMark";
 import { SERVICE_FACETS, type FacetId } from "@/components/brand/geometry";
+import { SiteLink } from "@/components/site-link";
 import { gsap, ScrollTrigger, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { getLenis } from "@/lib/lenis-store";
-import { useMagnetic } from "@/lib/use-magnetic";
 
 const NAV = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
-  { label: "Products", href: "/products" },
   { label: "Services", href: "/services", children: SERVICE_FACETS },
   { label: "News", href: "/news" },
   { label: "Contact", href: "/contact" },
@@ -56,7 +54,9 @@ function animateMenu(menu: HTMLElement, toggle: HTMLElement, open: boolean) {
     return;
   }
   if (!open) {
-    gsap.to(menu, { autoAlpha: 0, duration: 0.3, ease: "power2.out" });
+    // On the way to another page it stays until the passage has covered it.
+    if (document.documentElement.classList.contains("wm-covered")) gsap.set(menu, { autoAlpha: 0, delay: 0.42 });
+    else gsap.to(menu, { autoAlpha: 0, duration: 0.3, ease: "power2.out" });
     return;
   }
   const r = toggle.getBoundingClientRect();
@@ -95,7 +95,6 @@ export function SiteHeader() {
   const panelRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const ctaRef = useRef<HTMLAnchorElement>(null);
   const hoverTimer = useRef<number | undefined>(undefined);
 
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -103,26 +102,41 @@ export function SiteHeader() {
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
 
   const pathname = usePathname();
-  const activeIndex = Math.max(
-    0,
-    NAV.findIndex((n) => (n.href === "/" ? pathname === "/" : pathname.startsWith(n.href))),
-  );
+  /* -1 where the menu has no entry: an address that does not exist. */
+  const activeIndex = NAV.findIndex((n) => (n.href === "/" ? pathname === "/" : pathname.startsWith(n.href)));
+
+  /* On the contact page itself the button goes to the form. */
+  const contactHref = pathname === "/contact" ? "#wm-ct-name" : "/contact";
+
+  /* On the home page the marker follows the section in view (PageSignals). */
+  const home = pathname === "/";
+  const [section, setSection] = useState(0);
+  const marked = home ? section : activeIndex;
+  const markedRef = useRef(marked);
+  useEffect(() => {
+    const onSection = (e: Event) => setSection(NAV.findIndex((n) => n.href === (e as CustomEvent<string>).detail));
+    window.addEventListener("wm:section", onSection);
+    return () => window.removeEventListener("wm:section", onSection);
+  }, []);
 
   const panelId = useId();
   const menuId = "wm-menu";
 
-  useMagnetic(ctaRef);
-
-  /* ---------- Collapse on scroll ---------- */
-  useGSAP(() => {
-    const header = headerRef.current;
-    if (!header) return;
-    ScrollTrigger.create({
+  /* ---------- A ground of its own once the page has moved ---------- */
+  // Not in useGSAP: a page that re-measures from inside its own GSAP context adopts every context
+  // whose callbacks fire meanwhile, and would take the shared header's trigger down with it.
+  useLayoutEffect(() => {
+    const stick = (self: ScrollTrigger) => headerRef.current?.classList.toggle("is-stuck", !!self.isActive);
+    const trigger = ScrollTrigger.create({
       start: 24,
-      end: "max",
-      onToggle: (self) => header.classList.toggle("is-stuck", self.isActive),
+      // Past any page length: "max" would switch the bar off again on the very last pixel.
+      end: 1e7,
+      onToggle: stick,
+      // A new page starts at the top without a toggle, because it is measured on arrival.
+      onRefresh: stick,
     });
-  }, { scope: headerRef });
+    return () => trigger.kill();
+  }, []);
 
   /* ---------- Active-link indicator ---------- */
   const indicatorTo = useRef<((x: number) => void) | null>(null);
@@ -131,24 +145,34 @@ export function SiteHeader() {
     const item = list?.children[i] as HTMLElement | undefined;
     const target = item?.querySelector<HTMLElement>(".wm-navlink");
     if (!target || !list) return 0;
-    return target.offsetLeft + item!.offsetLeft + target.offsetWidth / 2 - 3;
+    // Measured, not summed from offsetLeft: only one of the items is a positioned ancestor of its link.
+    const box = target.getBoundingClientRect();
+    return box.left - list.getBoundingClientRect().left + box.width / 2 - 3;
   }, []);
 
   useGSAP(() => {
     const ind = indicatorRef.current;
     if (!ind) return;
-    const place = () => gsap.set(ind, { x: centreOf(activeIndex) });
+    const place = () => {
+      gsap.killTweensOf(ind);
+      gsap.set(ind, { x: centreOf(markedRef.current) });
+      indicatorTo.current = prefersReducedMotion()
+        ? (x: number) => gsap.set(ind, { x })
+        : gsap.quickTo(ind, "x", { duration: 0.6, ease: "expo.out" });
+    };
     place();
-    indicatorTo.current = prefersReducedMotion()
-      ? (x: number) => gsap.set(ind, { x })
-      : gsap.quickTo(ind, "x", { duration: 0.45, ease: "expo.out" });
     window.addEventListener("resize", place);
     document.fonts?.ready.then(place);
     return () => window.removeEventListener("resize", place);
-  }, { dependencies: [activeIndex], scope: headerRef });
+  }, { scope: headerRef });
+
+  useEffect(() => {
+    markedRef.current = marked;
+    indicatorTo.current?.(centreOf(marked));
+  }, [marked, centreOf]);
 
   const glideTo = (i: number) => indicatorTo.current?.(centreOf(i));
-  const glideHome = () => indicatorTo.current?.(centreOf(activeIndex));
+  const glideHome = () => indicatorTo.current?.(centreOf(marked));
 
   /* ---------- Services dropdown ---------- */
   const panelMounted = useRef(false);
@@ -259,31 +283,18 @@ export function SiteHeader() {
         Skip to content
       </a>
       <header ref={headerRef} className="wm-header" data-menu-open={menuOpen || undefined}>
-        <div className="wm-topbar">
-          <p className="wm-topbar__item" data-hi="top">
-            <span className="wm-label">Mail</span>
-            <a className="wm-uline" href="mailto:info@whitemarktrading.com">
-              info@whitemarktrading.com
-            </a>
-          </p>
-          <p className="wm-topbar__item" data-hi="top">
-            <span className="wm-label">Find us</span>
-            <span>Abu Dhabi – UAE</span>
-          </p>
-        </div>
-
         <div className="wm-navrow">
-          <Link href="/" className="wm-logo" aria-label="White Mark – home">
-            <WMark className="wm-logo__mark" facetProps={{ "data-hi": "logo-f" } as React.SVGProps<SVGPolygonElement>} />
+          <SiteLink href="/" className="wm-logo" aria-label="White Mark – home">
+            <WMark className="wm-logo__mark" mClass="wm-logo__m" />
             <span className="wm-logo__lockup" aria-hidden="true">
-              <span className="wm-logo__word" data-hi="wordmark">
+              <span className="wm-logo__word">
                 WHITE MARK
               </span>
-              <span className="wm-logo__tag" data-hi="tagline">
+              <span className="wm-logo__tag">
                 Embrace the future
               </span>
             </span>
-          </Link>
+          </SiteLink>
 
           <nav className="wm-nav" aria-label="Main" onPointerLeave={glideHome} onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node)) glideHome();
@@ -313,7 +324,7 @@ export function SiteHeader() {
                       onFocus={() => glideTo(i)}
                     >
                       <span className="wm-clip">
-                        <span className="wm-clip__in" data-hi="nav">
+                        <span className="wm-clip__in">
                           {item.label}
                           <Chevron className="wm-chev" />
                         </span>
@@ -323,7 +334,7 @@ export function SiteHeader() {
                       <ul>
                         {item.children.map((s) => (
                           <li key={s.id}>
-                            <Link
+                            <SiteLink
                               href={s.href!}
                               className="wm-dd__row"
                               onPointerEnter={() => signalFacet(s.id)}
@@ -334,39 +345,44 @@ export function SiteHeader() {
                             >
                               <FacetGlyph f={s.id} outline className="wm-dd__glyph" />
                               <span>{s.label}</span>
-                            </Link>
+                            </SiteLink>
                           </li>
                         ))}
+                        <li>
+                          <SiteLink href={item.href} className="wm-dd__row wm-dd__row--all" onClick={() => setServicesOpen(false)}>
+                            <span>All services</span>
+                          </SiteLink>
+                        </li>
                       </ul>
                     </div>
                   </li>
                 ) : (
                   <li key={item.label} className="wm-nav__item" onPointerEnter={() => glideTo(i)}>
-                    <Link
+                    <SiteLink
                       href={item.href}
                       className="wm-navlink"
                       aria-current={i === activeIndex ? "page" : undefined}
                       onFocus={() => glideTo(i)}
                     >
                       <span className="wm-clip">
-                        <span className="wm-clip__in" data-hi="nav">
+                        <span className="wm-clip__in">
                           {item.label}
                         </span>
                       </span>
-                    </Link>
+                    </SiteLink>
                   </li>
                 ),
               )}
             </ul>
-            <span ref={indicatorRef} className="wm-nav__ind" aria-hidden="true">
+            <span ref={indicatorRef} className="wm-nav__ind" hidden={marked < 0} aria-hidden="true">
               <FacetGlyph f={2} width={6} height={9} />
             </span>
           </nav>
 
           <div className="wm-navrow__end">
-            <Link ref={ctaRef} href="/contact" className="wm-btn wm-btn--hdr" data-hi="cta">
+            <SiteLink href={contactHref} className="wm-btn wm-btn--hdr">
               <span className="wm-btn__label">Get in Touch</span>
-            </Link>
+            </SiteLink>
             <button
               ref={toggleRef}
               type="button"
@@ -418,19 +434,24 @@ export function SiteHeader() {
                 <ul id="wm-mm-services" className="wm-mm__sub" hidden={!mobileServicesOpen}>
                   {item.children.map((s) => (
                     <li key={s.id}>
-                      <Link href={s.href!} className="wm-mm__sublink" onClick={closeMenu}>
+                      <SiteLink href={s.href!} className="wm-mm__sublink" onClick={closeMenu}>
                         <FacetGlyph f={s.id} width={10} height={16} />
                         {s.label}
-                      </Link>
+                      </SiteLink>
                     </li>
                   ))}
+                  <li>
+                    <SiteLink href={item.href} className="wm-mm__sublink wm-mm__sublink--all" onClick={closeMenu}>
+                      All services
+                    </SiteLink>
+                  </li>
                 </ul>
               </li>
             ) : (
               <li key={item.label} className="wm-mm__item">
-                <Link href={item.href} className="wm-mm__link" onClick={closeMenu}>
+                <SiteLink href={item.href} className="wm-mm__link" onClick={closeMenu}>
                   {item.label}
-                </Link>
+                </SiteLink>
               </li>
             ),
           )}
@@ -444,9 +465,9 @@ export function SiteHeader() {
             <span className="wm-label">Find us</span>
             <span>Abu Dhabi – UAE</span>
           </p>
-          <Link href="/contact" className="wm-btn wm-btn--block" onClick={closeMenu}>
+          <SiteLink href={contactHref} className="wm-btn wm-btn--block" onClick={closeMenu}>
             <span className="wm-btn__label">Get in Touch</span>
-          </Link>
+          </SiteLink>
         </div>
       </div>
     </>
