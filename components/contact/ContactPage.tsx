@@ -1,24 +1,26 @@
 import Image from "next/image";
 import { abuDhabiNight } from "@/components/home/photos";
+import { PreloadPhoto } from "@/components/preload-photo";
 import { ContactForm } from "./ContactForm";
 import { MAIL } from "./deliver";
+
+/** A phone shows a third of it; asking for its full width would only cost time. */
+const SIZES = "(min-width: 1024px) 118vw, 170vw";
 
 /** Abu Dhabi at night, and in front of it the form: the closed W, built of three fields and a button. */
 export function ContactPage() {
   return (
     <section className="wm-sec wm-ct" aria-labelledby="wm-ct-h" data-tone="night">
+      <PreloadPhoto src={abuDhabiNight} sizes={SIZES} />
       <div className="wm-in wm-ct__in">
         <div className="wm-ct-view">
           <Image
             src={abuDhabiNight}
             alt="The lit towers of Abu Dhabi at night, seen across the water."
             fill
-            quality={80}
             placeholder="blur"
-            preload
             fetchPriority="high"
-            // A phone shows a third of it; asking for its full width would only cost time.
-            sizes="(min-width: 1024px) 118vw, 170vw"
+            sizes={SIZES}
             className="object-cover"
           />
         </div>

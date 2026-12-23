@@ -200,7 +200,6 @@ export function PieceDetails() {
                 src={img.src}
                 alt=""
                 fill
-                quality={80}
                 sizes="(min-width: 1024px) 60vw, 100vw"
                 className="object-cover wm-facet__grade"
                 style={{ objectPosition: img.position }}

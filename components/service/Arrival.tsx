@@ -6,7 +6,10 @@ import { facetBox, facetById, toClip } from "@/components/brand/geometry";
 import { PILLAR_IMAGES } from "@/components/brand/pillars";
 import { gsap, MQ, useGSAP } from "@/lib/gsap";
 import { offerArrival } from "@/lib/passage";
+import { PreloadPhoto } from "@/components/preload-photo";
 import type { Service } from "./services";
+
+const SIZES = "(min-width: 1024px) 60vw, 130vw";
 
 const ALT: Record<number, string> = {
   1: "The Burj Khalifa rising into dark clouds, seen from its foot.",
@@ -88,6 +91,7 @@ export function Arrival({ service }: { service: Service }) {
 
   return (
     <section ref={ref} className="wm-sec wm-sv-arr" aria-labelledby={`wm-sv-h1-${service.id}`}>
+      <PreloadPhoto src={image.src} sizes={SIZES} />
       <div className="wm-in wm-sv-arr__in">
         <Words service={service}>
           <p className="wm-sv-arr__on">
@@ -109,10 +113,8 @@ export function Arrival({ service }: { service: Service }) {
                   src={image.src}
                   alt={ALT[service.id]}
                   fill
-                  quality={80}
-                  preload
                   fetchPriority="high"
-                  sizes="(min-width: 1024px) 60vw, 130vw"
+                  sizes={SIZES}
                   className="object-cover wm-facet__grade"
                   style={{ objectPosition: image.position }}
                 />

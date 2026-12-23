@@ -37,7 +37,7 @@ export function Alignment({ service }: { service: Service }) {
         {SLABS.map(([off, turn], i) => (
           <div key={i} className="wm-sv-slab" style={{ "--c": i - BEFORE, "--off": off, "--turn": turn } as CSSProperties}>
             <div className="wm-sv-slab__pic">
-              <Image src={steelFacade} alt="" fill quality={80} sizes="(min-width: 1024px) 134vw, 170vw" className="object-cover" />
+              <Image src={steelFacade} alt="" fill sizes="(min-width: 1024px) 134vw, 170vw" className="object-cover" />
             </div>
           </div>
         ))}

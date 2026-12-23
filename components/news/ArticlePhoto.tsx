@@ -3,6 +3,9 @@
 import Image, { type StaticImageData } from "next/image";
 import { useRef } from "react";
 import { gsap, MQ, useGSAP } from "@/lib/gsap";
+import { PreloadPhoto } from "@/components/preload-photo";
+
+const SIZES = "(min-width: 1024px) 86vw, 150vw";
 
 /**
  * The photograph of an article, and the page that is drawn over it. On desktop it stands still beside
@@ -35,16 +38,15 @@ export function ArticlePhoto({ src, alt, position, tall }: { src: StaticImageDat
 
   return (
     <div ref={ref} className="wm-nw-shot">
+      <PreloadPhoto src={src} sizes={SIZES} />
       <div className="wm-nw-shot__hold">
         <div className="absolute inset-0">
           <Image
             src={src}
             alt={alt}
             fill
-            quality={80}
-            preload
             fetchPriority="high"
-            sizes="(min-width: 1024px) 86vw, 150vw"
+            sizes={SIZES}
             className="wm-facet__grade wm-nw-shot__img"
             style={{ "--at": position, "--at-tall": tall } as React.CSSProperties}
           />

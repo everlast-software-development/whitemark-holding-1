@@ -57,7 +57,6 @@ export function Onward({ service }: { service: Service }) {
                       src={PILLAR_IMAGES[s.id].src}
                       alt=""
                       fill
-                      quality={80}
                       sizes="(min-width: 1024px) 34vw, 60vw"
                       className="object-cover wm-facet__grade"
                       style={{ objectPosition: PILLAR_IMAGES[s.id].position }}

@@ -37,7 +37,6 @@ export function Skylight() {
             src={skylight}
             alt="Daylight and a pale lattice tower seen through a curved skylight in dark plaster, Abu Dhabi."
             fill
-            quality={80}
             sizes="(min-width: 1024px) 74vw, 150vw"
             className="object-cover"
           />

@@ -75,7 +75,6 @@ export function Why() {
                 src={louvrePool}
                 alt="Stone blocks in a turquoise pool under a dark lattice dome in Abu Dhabi, with the sea behind."
                 fill
-                quality={80}
                 sizes="(min-width: 1024px) 47vw, 100vw"
                 className="object-cover wm-facet__grade"
                 style={{ objectPosition: "50% 60%" }}

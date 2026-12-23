@@ -124,7 +124,6 @@ export function Services() {
                     src={img.src}
                     alt=""
                     fill
-                    quality={80}
                     placeholder="blur"
                     sizes="(min-width: 1024px) 60vw, 100vw"
                     className="object-cover wm-facet__grade"

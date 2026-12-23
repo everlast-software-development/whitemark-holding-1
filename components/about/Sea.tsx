@@ -44,10 +44,10 @@ export function Sea() {
         <div className="wm-in wm-ab-sea__in">
           <div className="wm-ab-sea__photo" role="img" aria-label="A calm sea off Sir Bani Yas, Abu Dhabi, under a pale sky.">
             <div className="wm-ab-sea__water">
-              <Image src={abuDhabiSea} alt="" fill quality={80} sizes={SIZES} className="object-cover" />
+              <Image src={abuDhabiSea} alt="" fill sizes={SIZES} className="object-cover" />
               <div className="wm-ab-sea__clouds" style={{ height: `${(SKY * 100).toFixed(3)}%` }}>
                 <div className="absolute inset-x-0 top-0" style={{ height: `${(100 / SKY).toFixed(3)}%` }}>
-                  <Image src={abuDhabiSea} alt="" fill quality={80} sizes={SIZES} className="object-cover" />
+                  <Image src={abuDhabiSea} alt="" fill sizes={SIZES} className="object-cover" />
                 </div>
               </div>
             </div>

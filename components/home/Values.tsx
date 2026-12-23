@@ -148,7 +148,6 @@ export function Values() {
                 src={v.photo}
                 alt=""
                 fill
-                quality={80}
                 sizes={`(min-width: 1024px) ${Math.round(65 * width)}vw, ${Math.round(100 * width)}vw`}
                 className="object-cover wm-value__img"
                 style={{ "--at": v.position, "--light": v.light } as React.CSSProperties}

@@ -53,7 +53,6 @@ export function News() {
                     src={a.photo.src}
                     alt=""
                     fill
-                    quality={80}
                     sizes={i ? "(min-width: 1024px) 34vw, 90vw" : "(min-width: 1024px) 50vw, 90vw"}
                     className="object-cover wm-facet__grade wm-art__img"
                     style={{ objectPosition: a.photo.position }}

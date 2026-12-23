@@ -3,6 +3,7 @@
 import Image, { type StaticImageData } from "next/image";
 import { useRef } from "react";
 import { gsap, MQ, useGSAP } from "@/lib/gsap";
+import { PreloadPhoto } from "@/components/preload-photo";
 
 interface Props {
   src: StaticImageData;
@@ -51,14 +52,14 @@ export function CutPhoto({ src, position, sizes, side, first }: Props) {
 
   return (
     <div ref={ref} className="wm-nw-pic" data-side={side} data-first={first || undefined}>
+      {first && <PreloadPhoto src={src} sizes={sizes} />}
       <div className="wm-nw-pic__glide">
         <Image
           src={src}
           alt=""
           fill
-          quality={80}
           sizes={sizes}
-          {...(first && { preload: true, fetchPriority: "high" })}
+          fetchPriority={first ? "high" : undefined}
           className="object-cover wm-facet__grade wm-nw-pic__img"
           style={{ objectPosition: position }}
         />

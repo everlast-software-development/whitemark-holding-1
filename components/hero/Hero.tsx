@@ -8,10 +8,14 @@ import { PILLAR_IMAGES, PLATE_LABEL } from "@/components/brand/pillars";
 import { signalFacet } from "@/components/site-header/SiteHeader";
 import { gsap, MQ, ScrollTrigger, SplitText, useGSAP } from "@/lib/gsap";
 import { offerArrival } from "@/lib/passage";
+import { PreloadPhoto } from "@/components/preload-photo";
 
 /** Scroll spent closing the M, in viewport heights, before #services starts to rise. */
 const MERGE_VH = 0.85;
 const MERGE_VH_SMALL = 0.6;
+
+/** The same for the joined image and its details, so that all of them share one file. */
+const SIZES = "(min-width: 1024px) 60vw, 100vw";
 
 const byOrder = <T extends Element>(els: T[]) =>
   FACET_ORDER.map((id) => els.find((el) => el.getAttribute("data-f") === String(id))).filter(Boolean) as T[];
@@ -232,6 +236,10 @@ export function Hero() {
 
   return (
     <section ref={heroRef} className="wm-hero" aria-labelledby="wm-h1">
+      {/* The loader waits for all five. */}
+      {FACETS.map((f) => (
+        <PreloadPhoto key={f.id} src={PILLAR_IMAGES[f.id].src} sizes={SIZES} fetchPriority={f.id === 2 ? "high" : "auto"} />
+      ))}
       <div className="wm-hero__inner">
         <div className="wm-ground" aria-hidden="true" />
 
@@ -285,12 +293,11 @@ export function Hero() {
                             src={img.src}
                             alt=""
                             fill
-                            quality={80}
                             placeholder="blur"
-                            sizes="(min-width: 1024px) 60vw, 100vw"
+                            sizes={SIZES}
                             className="object-cover wm-facet__grade"
                             style={{ objectPosition: img.position }}
-                            {...(f.id === 2 ? { preload: true, fetchPriority: "high" as const } : { loading: "eager" as const })}
+                            fetchPriority={f.id === 2 ? "high" : undefined}
                           />
                         </div>
                       </div>

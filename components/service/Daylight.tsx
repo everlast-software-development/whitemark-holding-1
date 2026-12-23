@@ -41,7 +41,6 @@ export function Daylight({ service }: { service: Service }) {
                 src={operatingLamp}
                 alt="A large round operating lamp, lit, in a dim room."
                 fill
-                quality={80}
                 sizes="(min-width: 1024px) 100vw, 200vw"
                 className="object-cover"
               />
@@ -55,7 +54,6 @@ export function Daylight({ service }: { service: Service }) {
               src={brightCorridor}
               alt="A bright curved corridor with tall window fins and a pale stone floor."
               fill
-              quality={80}
               sizes="(min-width: 1024px) 110vw, 220vw"
               className="object-cover wm-sv-lux__img"
             />

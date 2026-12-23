@@ -9,6 +9,7 @@ import { signalFacet } from "@/components/site-header/SiteHeader";
 import { SiteLink } from "@/components/site-link";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { offerArrival } from "@/lib/passage";
+import { PreloadPhoto } from "@/components/preload-photo";
 
 /** Pointing at a service, here or in the header's menu, lets its piece down and draws the others up. */
 const lightProps = (id: FacetId) => ({
@@ -17,6 +18,8 @@ const lightProps = (id: FacetId) => ({
   onFocus: () => signalFacet(id),
   onBlur: () => signalFacet(null),
 });
+
+const SIZES = "(min-width: 1024px) 90vw, 100vw";
 
 /**
  * The upper row of the W at the scale of the window. The heading runs through the pieces: ink on the
@@ -101,6 +104,9 @@ export function ServicesPage() {
 
   return (
     <section ref={ref} className="wm-sec wm-so" aria-labelledby="wm-so-h">
+      {SERVICES.map((s) => (
+        <PreloadPhoto key={s.id} src={PILLAR_IMAGES[s.id].src} sizes={SIZES} fetchPriority={s.id === 2 ? "high" : "auto"} />
+      ))}
       <div className="wm-in wm-so__in">
         <h1 id="wm-so-h" className="wm-display wm-so__h">
           <span>Services</span>
@@ -115,11 +121,10 @@ export function ServicesPage() {
                     src={PILLAR_IMAGES[s.id].src}
                     alt=""
                     fill
-                    quality={80}
                     placeholder="blur"
-                    sizes="(min-width: 1024px) 90vw, 100vw"
+                    sizes={SIZES}
                     className="object-cover wm-facet__grade wm-so__img"
-                    {...(s.id === 2 ? { preload: true, fetchPriority: "high" as const } : { loading: "eager" as const })}
+                    fetchPriority={s.id === 2 ? "high" : undefined}
                   />
                 </div>
                 <p className="wm-display wm-so__h">

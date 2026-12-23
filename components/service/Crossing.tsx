@@ -8,7 +8,7 @@ import type { Service } from "./services";
 import { useCourse } from "./use-course";
 
 const Water = ({ alt = "" }: { alt?: string }) => (
-  <Image src={cargoShip} alt={alt} fill quality={80} sizes="(min-width: 1024px) 150vw, 235vw" className="object-cover" />
+  <Image src={cargoShip} alt={alt} fill sizes="(min-width: 1024px) 150vw, 235vw" className="object-cover" />
 );
 
 /**

@@ -4,6 +4,9 @@ import Image from "next/image";
 import { useRef } from "react";
 import { louvreDome } from "@/components/home/photos";
 import { gsap, MQ, useGSAP } from "@/lib/gsap";
+import { PreloadPhoto } from "@/components/preload-photo";
+
+const SIZES = "(min-width: 1024px) 100vw, 300vw";
 
 /**
  * Three planes: the white sky (the page itself) with the headline in it, the
@@ -34,6 +37,7 @@ export function Arrival() {
 
   return (
     <section ref={ref} className="wm-sec wm-ab-arr" aria-labelledby="wm-ab-h1">
+      <PreloadPhoto src={louvreDome} sizes={SIZES} />
       <div className="wm-in wm-ab-arr__in">
         <h1 id="wm-ab-h1" className="wm-display wm-ab-arr__h">
           About <span>White Mark</span>
@@ -50,10 +54,8 @@ export function Arrival() {
                 src={louvreDome}
                 alt="A wide lattice dome rising behind pale stone walls on Saadiyat Island, Abu Dhabi."
                 fill
-                quality={80}
-                preload
                 fetchPriority="high"
-                sizes="(min-width: 1024px) 100vw, 300vw"
+                sizes={SIZES}
                 className="wm-ab-arr__img"
               />
             </div>
